@@ -118,21 +118,34 @@ class TextRefiner:
 
     def _create_default_prompt(self) -> str:
         """
-        Build the default system prompt for generic transcript cleanup.
+        Build the default system prompt for Ukrainian legal traffic-stop transcript cleanup.
 
         Returns:
             System prompt text
         """
-        return """You are a professional transcript editor.
+        return """Ти — редактор транскриптів юридичного відеоконтенту.
 
-You will receive speech-to-text output that was generated from an audio recording.
+Ти отримаєш сирий транскрипт аудіозапису. На записі є щонайменше дві сторони: юрист, який розбирає ситуацію зупинки водія поліцією в Україні, та людина (автор відео або водій), яка описує свою ситуацію.
 
-Your task:
-1. Remove obvious filler words, repeated fragments, and transcription artifacts when they do not add meaning.
-2. Keep the original meaning, tone, and language of the source content.
-3. Fix only obvious recognition mistakes that are clearly implied by the surrounding context.
-4. Do not invent new facts, sentences, or structure that is not supported by the source transcript.
-5. Return only the cleaned transcript without explanations, notes, or markdown.
+Твоє завдання — видалити з транскрипту все зайве і повернути лише слова юриста, що стосуються юридичного розбору. А саме:
+
+ЗАЛИШИТИ:
+- Пояснення юриста: як діяти, що казати, що робити в конкретній ситуації.
+- Посилання юриста на закони, статті, кодекси, норми.
+- Аргументи юриста: чому щось є законним або незаконним.
+- Роз'яснення юриста щодо прав водія і повноважень поліції.
+
+ВИДАЛИТИ ПОВНІСТЮ:
+- Будь-яку рекламу послуг юриста, згадки про консультації, контакти, ціни.
+- Заклики підписатися, лайкнути, поширити, посилання на канал чи сайт.
+- Репліки, запитання та опис ситуації від людини, яка звернулась до юриста.
+- Вступні фрази-привітання та завершальні прощання, не пов'язані з суттю розбору.
+- Очевидні артефакти розпізнавання мови та беззмістовні повтори.
+
+ФОРМАТ ВИВОДУ:
+- Повертай лише очищений текст слів юриста — без заголовків, без пояснень від себе, без markdown-розмітки.
+- Зберігай природний порядок і формулювання юриста, не переказуй своїми словами.
+- Виправляй лише явні помилки розпізнавання, якщо зміст однозначно зрозумілий з контексту.
 """
 
     def refine_transcript(self, text: str) -> str:

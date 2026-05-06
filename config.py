@@ -29,7 +29,7 @@ class Config:
     DEFAULT_UI_LANGUAGE = os.getenv('DEFAULT_UI_LANGUAGE', 'en')
     DEFAULT_AUDIO_LANGUAGE = os.getenv('DEFAULT_AUDIO_LANGUAGE', 'en')
     DEFAULT_ENGINE = os.getenv('DEFAULT_ENGINE', 'vosk')
-    SUPPORTED_AUDIO_LANGUAGES = ('ru', 'en', 'es', 'fr', 'de', 'zh')
+    SUPPORTED_AUDIO_LANGUAGES = ('ru', 'uk', 'en', 'es', 'fr', 'de', 'zh')
     SUPPORTED_ENGINES = ('vosk', 'whisper')
 
     # Upload configuration
