@@ -2,9 +2,8 @@
 Speech-to-text helpers powered by Faster Whisper.
 """
 
-import os
 import logging
-from typing import Optional
+
 from runtime_check import require_python_310
 
 require_python_310()
@@ -14,10 +13,11 @@ logger = logging.getLogger(__name__)
 # Check whether faster-whisper is installed.
 try:
     from faster_whisper import WhisperModel
+
     WHISPER_AVAILABLE = True
 except ImportError:
     WHISPER_AVAILABLE = False
-    logger.warning("faster-whisper is not installed. Run: pip install faster-whisper")
+    logger.warning("faster-whisper is not installed. Run: python -m pip install -r requirements-whisper.txt")
 
 
 class WhisperTranscriber:
@@ -38,6 +38,7 @@ class WhisperTranscriber:
         if device == "auto":
             try:
                 import torch
+
                 device = "cuda" if torch.cuda.is_available() else "cpu"
             except ImportError:
                 device = "cpu"
@@ -46,11 +47,7 @@ class WhisperTranscriber:
             compute_type = "float16" if device == "cuda" else "int8"
 
         logger.info("Loading Whisper model %s on %s (%s)", model_size, device, compute_type)
-        self.model = WhisperModel(
-            model_size,
-            device=device,
-            compute_type=compute_type
-        )
+        self.model = WhisperModel(model_size, device=device, compute_type=compute_type)
 
         self.device = device
         logger.info("Whisper model loaded on %s", device)
@@ -73,7 +70,7 @@ class WhisperTranscriber:
                 language=language,
                 beam_size=5,
                 vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=500)
+                vad_parameters=dict(min_silence_duration_ms=500),
             )
 
             logger.info(
@@ -82,12 +79,8 @@ class WhisperTranscriber:
                 info.language_probability,
             )
 
-            text_parts = []
-            for segment in segments:
-                text_parts.append(segment.text)
-                logger.debug(f"[{segment.start:.2f}s -> {segment.end:.2f}s] {segment.text}")
-
-            full_text = " ".join(text_parts).strip()
+            text_parts = (segment.text.strip() for segment in segments)
+            full_text = " ".join(filter(None, text_parts))
 
             logger.info("Whisper transcription completed. Output length: %s characters", len(full_text))
             return full_text
@@ -114,17 +107,16 @@ def transcribe_audio_whisper(file_path: str, use_gpu: bool = True) -> str:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
     import sys
+
     if len(sys.argv) > 1:
         audio_file = sys.argv[1]
         try:
             try:
                 import torch
+
                 cuda_available = torch.cuda.is_available()
                 if cuda_available:
                     print(f"CUDA is available: {torch.cuda.get_device_name(0)}")
@@ -137,6 +129,8 @@ if __name__ == "__main__":
             print("\n=== Transcript ===")
             print(text)
         except Exception as e:
-            print(f"Error: {e}")
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
     else:
         print("Usage: python transcribe_whisper.py <path_to_audio_file>")
+        sys.exit(2)

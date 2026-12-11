@@ -2,239 +2,141 @@
 Helpers for converting audio files into a Vosk-friendly WAV format.
 """
 
+import logging
+import math
 import os
 import subprocess
-import logging
-import wave
+import tempfile
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 
-def convert_to_wav(input_path: str, output_path: str = None) -> str:
-    """
-    Convert an audio file to 16kHz mono WAV through ffmpeg.
-
-    Args:
-        input_path: Input audio file path
-        output_path: Optional explicit output WAV path
-
-    Returns:
-        Path to the converted WAV file
-    """
+def is_video_without_audio(path: str) -> bool:
+    """Identify a readable video-only container before loading a speech model."""
     try:
-        logger.info("Converting %s to WAV", input_path)
-
-        if output_path is None:
-            base_name = os.path.splitext(input_path)[0]
-            output_path = f"{base_name}_converted.wav"
-
-        command = [
-            'ffmpeg',
-            '-y',
-            '-err_detect', 'ignore_err',
-            '-fflags', '+discardcorrupt+genpts',
-            '-i', input_path,
-            '-vn',
-            '-acodec', 'pcm_s16le',
-            '-ac', '1',
-            '-ar', '16000',
-            '-max_muxing_queue_size', '9999',
-            output_path
-        ]
-
-        result = subprocess.run(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True
+        probe = subprocess.run(
+            [
+                'ffprobe',
+                '-v',
+                'error',
+                '-show_entries',
+                'stream=codec_type',
+                '-of',
+                'default=noprint_wrappers=1:nokey=1',
+                path,
+            ],
+            capture_output=True,
+            text=True,
         )
-        
-        if result.returncode == 0:
-            logger.info("Audio converted successfully: %s", output_path)
-            return output_path
-
-        logger.warning("Primary ffmpeg conversion failed; trying a more tolerant fallback")
-
-        alternative_command = [
-            'ffmpeg',
-            '-y',
-            '-analyzeduration', '100M',
-            '-probesize', '100M',
-            '-err_detect', 'ignore_err',
-            '-fflags', '+discardcorrupt+genpts+igndts',
-            '-i', input_path,
-            '-vn',
-            '-acodec', 'pcm_s16le',
-            '-ac', '1',
-            '-ar', '16000',
-            '-af', 'aformat=sample_fmts=s16:channel_layouts=mono',
-            '-max_muxing_queue_size', '9999',
-            output_path
-        ]
-
-        result2 = subprocess.run(
-            alternative_command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True
-        )
-        
-        if result2.returncode == 0:
-            logger.info("Fallback conversion succeeded: %s", output_path)
-            return output_path
-
-        stderr_short = result2.stderr[:1000] if len(result2.stderr) > 1000 else result2.stderr
-        logger.error("Both conversion attempts failed")
-        logger.error("FFmpeg stderr (first 1000 characters): %s", stderr_short)
-
-        raise Exception(
-            f"Could not convert {os.path.basename(input_path)}. "
-            "The file may be corrupted or use an unsupported encoding. "
-            "Try re-saving it as MP3 or WAV and upload it again."
-        )
-
     except FileNotFoundError:
-        logger.error("ffmpeg was not found in PATH")
-        raise Exception("ffmpeg is not installed or not available in PATH.")
-    except Exception as e:
-        logger.error("Audio conversion failed for %s: %s", input_path, e)
-        raise
+        return False
+
+    # Unreadable inputs follow the engine's normal decoding and recovery path.
+    types = set(probe.stdout.splitlines())
+    return probe.returncode == 0 and 'video' in types and 'audio' not in types
+
+
+def _encode_wav(source, destination, *, start=None, duration=None):
+    """Write PCM suitable for speech recognition, with one tolerant decoder fallback."""
+    for fallback in (False, True):
+        flags = '+discardcorrupt+genpts+igndts' if fallback else '+discardcorrupt+genpts'
+        command = ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-err_detect', 'ignore_err', '-fflags', flags]
+        if fallback:
+            command.extend(['-analyzeduration', '100M', '-probesize', '100M'])
+        if start is not None:
+            command.extend(['-ss', str(start)])
+        command.extend(['-i', str(source), '-vn'])
+        if duration is not None:
+            command.extend(['-t', str(duration)])
+        if fallback:
+            command.extend(['-af', 'aformat=sample_fmts=s16:channel_layouts=mono'])
+        command.extend(
+            [
+                '-acodec',
+                'pcm_s16le',
+                '-ac',
+                '1',
+                '-ar',
+                '16000',
+                '-max_muxing_queue_size',
+                '9999',
+                str(destination),
+            ]
+        )
+        try:
+            result = subprocess.run(command, capture_output=True, text=True)
+        except FileNotFoundError as error:
+            raise RuntimeError("ffmpeg is not installed or not available in PATH.") from error
+        if result.returncode == 0:
+            return
+
+    logger.warning("ffmpeg could not decode %s: %s", source, result.stderr[-1000:])
+    raise ValueError(f"Could not convert {Path(source).name}. Try re-saving it as MP3 or WAV.")
+
+
+def convert_to_wav(input_path: str, output_path: str = None) -> str:
+    """Publish a complete 16 kHz mono WAV without overwriting an input on failure."""
+    source = Path(input_path)
+    target = (
+        Path(output_path) if output_path is not None else source.with_name(source.stem + '_converted.wav')
+    )
+    if source.resolve() == target.resolve():
+        raise ValueError("The input and output paths must be different.")
+    with tempfile.TemporaryDirectory(dir=target.parent) as staging:
+        partial = Path(staging, 'audio.wav')
+        _encode_wav(source, partial)
+        os.replace(partial, target)
+    return str(target)
 
 
 def get_audio_duration(file_path: str) -> float:
-    """
-    Return the audio duration in seconds using ffprobe.
-
-    Args:
-        file_path: Audio file path
-
-    Returns:
-        Duration in seconds
-    """
+    """Read the duration in seconds with ffprobe."""
     try:
-        command = [
-            'ffprobe',
-            '-v', 'error',
-            '-show_entries', 'format=duration',
-            '-of', 'default=noprint_wrappers=1:nokey=1',
-            file_path
-        ]
-
         result = subprocess.run(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True
+            [
+                'ffprobe',
+                '-v',
+                'error',
+                '-show_entries',
+                'format=duration',
+                '-of',
+                'default=noprint_wrappers=1:nokey=1',
+                file_path,
+            ],
+            capture_output=True,
+            text=True,
         )
-        
-        if result.returncode != 0:
-            raise Exception(f"ffprobe error: {result.stderr}")
-
-        duration = float(result.stdout.strip())
-        logger.info("Detected duration for %s: %.2f seconds", file_path, duration)
-        return duration
-
-    except FileNotFoundError:
-        logger.error("ffprobe was not found in PATH")
-        raise Exception("ffprobe is not installed or not available in PATH.")
-    except Exception as e:
-        logger.error("Failed to read duration for %s: %s", file_path, e)
-        raise
+    except FileNotFoundError as error:
+        raise RuntimeError("ffprobe is not installed or not available in PATH.") from error
+    if result.returncode != 0:
+        raise ValueError(f"ffprobe could not read {Path(file_path).name}.")
+    duration = float(result.stdout.strip())
+    if not math.isfinite(duration) or duration < 0:
+        raise ValueError("Invalid recording duration.")
+    return duration
 
 
-def split_audio(file_path: str, chunk_duration: int = 300) -> list:
-    """
-    Split a long WAV file into smaller chunks with ffmpeg.
+def split_audio(file_path: str, chunk_duration: int = 300, *, output_dir=None) -> list:
+    """Return all chunks in order, or the unmodified source for a short recording."""
+    if chunk_duration <= 0:
+        raise ValueError("Chunk duration must be positive.")
+    duration = get_audio_duration(file_path)
+    if duration <= chunk_duration:
+        return [file_path]
 
-    Args:
-        file_path: Audio file path
-        chunk_duration: Maximum chunk duration in seconds
-
-    Returns:
-        List of chunk file paths
-    """
+    source = Path(file_path)
+    directory = output_dir or source.parent
+    chunks = []
     try:
-        duration = get_audio_duration(file_path)
-
-        if duration <= chunk_duration:
-            return [file_path]
-
-        chunks = []
-        base_name = os.path.splitext(file_path)[0]
-
-        logger.info("Splitting %s into %s-second chunks", file_path, chunk_duration)
-        num_chunks = int(duration / chunk_duration) + (1 if duration % chunk_duration > 0 else 0)
-
-        for i in range(num_chunks):
-            start_time = i * chunk_duration
-            chunk_path = f"{base_name}_chunk_{i}.wav"
-
-            command = [
-                'ffmpeg',
-                '-y',
-                '-err_detect', 'ignore_err',
-                '-fflags', '+discardcorrupt+genpts',
-                '-ss', str(start_time),
-                '-i', file_path,
-                '-t', str(chunk_duration),
-                '-vn',
-                '-acodec', 'pcm_s16le',
-                '-ar', '16000',
-                '-ac', '1',
-                '-max_muxing_queue_size', '9999',
-                chunk_path
-            ]
-
-            result = subprocess.run(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True
-            )
-
-            if result.returncode != 0:
-                logger.warning(
-                    "Primary chunk extraction failed for chunk %s; trying fallback settings",
-                    i + 1,
-                )
-
-                alternative_command = [
-                    'ffmpeg',
-                    '-y',
-                    '-err_detect', 'ignore_err',
-                    '-fflags', '+discardcorrupt+genpts+igndts',
-                    '-ss', str(start_time),
-                    '-i', file_path,
-                    '-t', str(chunk_duration),
-                    '-vn',
-                    '-acodec', 'pcm_s16le',
-                    '-ar', '16000',
-                    '-ac', '1',
-                    '-af', 'aformat=sample_fmts=s16:channel_layouts=mono',
-                    '-max_muxing_queue_size', '9999',
-                    chunk_path
-                ]
-
-                result2 = subprocess.run(
-                    alternative_command,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True
-                )
-
-                if result2.returncode != 0:
-                    logger.warning("Could not create chunk %s; skipping it", i + 1)
-                    continue
-
-            chunks.append(chunk_path)
-            logger.info("Created chunk %s: %s", i + 1, chunk_path)
-
-        if not chunks:
-            raise Exception("No audio chunks could be created from this file.")
-
-        logger.info("Finished splitting into %s chunks", len(chunks))
-        return chunks
-
-    except Exception as e:
-        logger.error("Audio splitting failed for %s: %s", file_path, e)
+        for index in range(math.ceil(duration / chunk_duration)):
+            with tempfile.NamedTemporaryFile(
+                dir=directory, prefix=f'chunk_{index}_', suffix='.wav', delete=False
+            ) as chunk:
+                chunks.append(chunk.name)
+            _encode_wav(source, chunk.name, start=index * chunk_duration, duration=chunk_duration)
+    except BaseException:
+        for path in chunks:
+            Path(path).unlink(missing_ok=True)
         raise
+    return chunks

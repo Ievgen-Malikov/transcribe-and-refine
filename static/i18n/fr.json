@@ -4,17 +4,17 @@
   },
   "hero": {
     "eyebrow": "Workflow local de speech-to-text",
-    "title": "Transcribe and Refine votre audio en local",
-    "subtitle": "Transcribe and Refine exécute la reconnaissance vocale sur votre machine avec Vosk ou Whisper, puis peut nettoyer la transcription via OpenAI si besoin. La langue de l'interface et la langue de l'audio sont configurées séparément.",
+    "title": "De l’audio au texte",
+    "subtitle": "Transformez un enregistrement en texte à lire, à modifier et à partager.",
     "localBadge": "Transcription locale",
     "cloudBadge": "Nettoyage cloud"
   },
   "status": {
-    "title": "État de l'environnement",
+    "title": "État du service",
     "description": "Ce panneau indique quelles parties du pipeline de Transcribe and Refine sont disponibles avant le lancement du traitement.",
     "loading": "Vérification des capacités de l'application...",
-    "localLabel": "Speech-to-text",
-    "cloudLabel": "Nettoyage de la transcription",
+    "localLabel": "Reconnaissance vocale",
+    "cloudLabel": "Révision du texte",
     "whisperLabel": "Moteur Whisper"
   },
   "workflow": {
@@ -26,20 +26,21 @@
     "step4": "Vous pouvez télécharger à la fois la transcription brute et la version raffinée."
   },
   "settings": {
-    "title": "Paramètres de traitement",
+    "title": "Réglages",
     "description": "Choisissez comment Transcribe and Refine doit traiter vos fichiers. La langue de l'interface est disponible dans le menu en haut à droite.",
     "uiLanguage": "Langue de l'interface",
     "engine": "Moteur de transcription",
-    "audioLanguage": "Langue de l'audio"
+    "audioLanguage": "Langue parlée",
+    "privacy": "Seule la transcription est envoyée à OpenAI pour révision."
   },
   "engines": {
     "vosk": {
       "title": "Vosk",
-      "description": "Reconnaissance locale rapide avec des modèles hors ligne spécifiques à chaque langue."
+      "description": "Rapide"
     },
     "whisper": {
       "title": "Whisper",
-      "description": "Reconnaissance locale de meilleure qualité, généralement plus lente que Vosk."
+      "description": "Multilingue"
     }
   },
   "languages": {
@@ -51,36 +52,47 @@
     "zh": "Chinois"
   },
   "upload": {
-    "title": "Importer des fichiers audio",
-    "description": "Dans Transcribe and Refine, les fichiers sont traités un par un et les résultats apparaissent dès qu'un fichier est terminé.",
-    "limitBadge": "Jusqu'à {maxSizeMb} Mo par requête",
-    "dropzoneTitle": "Déposez les fichiers audio ici ou cliquez pour parcourir",
-    "hint": "Formats pris en charge : {extensions}. Taille maximale par requête : {maxSizeMb} Mo."
+    "title": "Enregistrements",
+    "description": "Ajoutez un fichier audio ou vidéo.",
+    "limitBadge": "{maxSizeMb} Mo au total",
+    "dropzoneTitle": "Déposez vos enregistrements ici",
+    "hint": "{extensions}",
+    "browse": "Choisir des fichiers",
+    "queued": "En attente · {count}"
   },
   "actions": {
-    "process": "Traiter les fichiers",
+    "process": "Transcrire",
     "removeFile": "Supprimer",
     "clearHistory": "Effacer l'historique",
-    "confirmClearHistory": "Effacer l'historique de traitement enregistré ?"
+    "confirmClearHistory": "Effacer l'historique de traitement enregistré ?",
+    "skip": "Accéder au dépôt de fichiers",
+    "open": "Ouvrir",
+    "openInTab": "Ouvrir dans un nouvel onglet · {version}",
+    "downloadFormat": "Télécharger en {format} · {version}"
   },
   "progress": {
     "idleTitle": "En attente de fichiers",
     "idleDescription": "Choisissez des fichiers puis lancez le traitement quand vous êtes prêt.",
     "processingSingle": "Traitement de {count} fichier...",
-    "processingMultiple": "Traitement de {count} fichiers...",
-    "details": "{processedCount} fichiers traités sur {totalFiles} • Moteur : {engine} • Langue audio : {language}"
+    "processingMultiple": "Traitement des enregistrements…",
+    "details": "{processedCount} sur {totalFiles} · {engine} · {language}",
+    "working": "Transcription en cours…",
+    "complete": "Terminé · {succeeded} sur {total}. Le texte figure dans les résultats.",
+    "partial": "Transcriptions : {succeeded} sur {total}. Consultez les résultats pour les erreurs."
   },
   "history": {
-    "title": "Résultats récents",
-    "description": "Les traitements terminés de Transcribe and Refine sont enregistrés dans l'historique du navigateur pour un accès rapide.",
+    "title": "Résultats",
+    "description": "Résultats récents sur ce navigateur.",
     "justNow": "à l'instant",
     "processedAt": "Traité le",
     "engine": "Moteur",
     "audioLanguage": "Langue audio",
     "success": "Traitement terminé avec succès",
     "errorLabel": "Erreur de traitement",
-    "downloadTranscript": "Télécharger la transcription",
-    "downloadRefined": "Télécharger le texte affiné"
+    "downloadTranscript": "Transcription originale",
+    "downloadRefined": "Texte révisé",
+    "emptyTitle": "Aucune transcription pour le moment",
+    "emptyDescription": "La transcription et le texte révisé apparaîtront ici."
   },
   "errors": {
     "generic": "Une erreur s'est produite pendant le traitement de la requête.",
@@ -91,29 +103,38 @@
     "openai_not_configured": "OpenAI n'est pas configuré. Ajoutez OPENAI_API_KEY à votre fichier .env.",
     "unsupported_format": "Format de fichier non pris en charge ({extension}). Formats autorisés : {allowed_extensions}.",
     "transcription_failed": "Aucune parole n'a pu être transcrite à partir de ce fichier.",
-    "file_too_large": "Le fichier est trop volumineux. Taille maximale : {max_size_mb} Mo.",
+    "file_too_large": "L’envoi dépasse {max_size_mb} Mo. Choisissez un enregistrement plus petit ou envoyez moins de fichiers à la fois.",
     "file_not_found": "Le fichier demandé est introuvable.",
     "invalid_download_path": "Chemin de fichier invalide.",
     "download_failed": "Le fichier n'a pas pu être téléchargé.",
     "no_files_uploaded": "Aucun fichier n'a été importé.",
-    "no_files_selected": "Aucun fichier sélectionné."
+    "no_files_selected": "Aucun fichier sélectionné.",
+    "interrupted": "La connexion a été interrompue. Vérifiez les résultats avant de renvoyer les fichiers restants.",
+    "no_audio_stream": "Ce fichier ne contient pas de piste audio. Choisissez un enregistrement avec du son.",
+    "refinement_failed": "La transcription est enregistrée. OpenAI n’a pas pu terminer la révision.",
+    "audio_processing_failed": "Impossible de transcrire cet enregistrement. Vérifiez qu’il est lisible et qu’il contient de la parole.",
+    "upload_storage_failed": "Le serveur n’a pas pu enregistrer les fichiers. Vérifiez l’espace libre et les droits d’écriture du dossier de dépôt.",
+    "model_missing": "Aucun modèle de reconnaissance pour la langue sélectionnée ({language}). Installez le modèle et réessayez.",
+    "transcript_storage_failed": "Impossible d’enregistrer la transcription originale. Vérifiez l’espace libre et les droits d’écriture du dossier des résultats.",
+    "refined_storage_failed": "La transcription originale est enregistrée. Impossible d’enregistrer le texte révisé. Vérifiez l’espace libre et les droits d’écriture du dossier des résultats."
   },
   "health": {
     "badges": {
       "ok": "Prêt",
-      "warning": "Limité",
+      "warning": "Configuration nécessaire",
       "error": "Erreur"
     },
     "loading": "Vérification...",
     "localReady": "Local sur cette machine",
-    "openaiConfigured": "OpenAI configuré",
+    "openaiConfigured": "Clé configurée",
     "openaiMissing": "OpenAI non configuré",
     "whisperAvailable": "Installé",
     "whisperUnavailable": "Non installé",
     "summary": {
-      "ready": "La transcription locale et le nettoyage cloud sont prêts à être utilisés.",
-      "openaiMissing": "La transcription locale est disponible, mais le nettoyage cloud est désactivé tant que OPENAI_API_KEY n'est pas configuré.",
-      "degraded": "L'application fonctionne, mais certaines capacités ne sont pas disponibles."
-    }
+      "ready": "La reconnaissance locale est disponible. La clé OpenAI est configurée.",
+      "openaiMissing": "Ajoutez OPENAI_API_KEY au fichier .env et relancez l’application pour transcrire.",
+      "degraded": "Impossible de vérifier la connexion. Actualisez la page."
+    },
+    "unknown": "Non vérifié"
   }
 }

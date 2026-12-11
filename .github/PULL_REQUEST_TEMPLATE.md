@@ -9,9 +9,8 @@
 
 ## Testing
 
-- [ ] `python -m py_compile app.py config.py audio_converter.py transcribe.py transcribe_whisper.py openai_refiner.py runtime_check.py`
-- [ ] `python -c "from app import app; print(app.url_map)"`
-- [ ] Manual verification completed when needed
+- List the checks from `CONTRIBUTING.md` that you ran and their results.
+- For workspace, upload or download changes, include the browser checks from `tests/browser/README.md` and any unverified behavior.
 
 ## Manual Test Notes
 

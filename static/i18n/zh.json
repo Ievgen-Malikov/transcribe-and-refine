@@ -4,17 +4,17 @@
   },
   "hero": {
     "eyebrow": "本地 speech-to-text 工作流",
-    "title": "使用 Transcribe and Refine 在本地转写并优化音频",
-    "subtitle": "Transcribe and Refine 通过 Vosk 或 Whisper 在你的机器上本地完成语音识别，并在需要时通过 OpenAI 清理转写文本。界面语言和音频语言可分别设置。",
+    "title": "音频转文字",
+    "subtitle": "将录音转为文字，方便阅读、编辑和分享。",
     "localBadge": "本地转写",
     "cloudBadge": "云端优化"
   },
   "status": {
-    "title": "运行状态",
+    "title": "服务状态",
     "description": "此面板显示在开始处理之前，Transcribe and Refine 当前可用的能力。",
     "loading": "正在检查应用能力...",
-    "localLabel": "Speech-to-text",
-    "cloudLabel": "转写文本优化",
+    "localLabel": "语音识别",
+    "cloudLabel": "文本编辑",
     "whisperLabel": "Whisper 引擎"
   },
   "workflow": {
@@ -26,20 +26,21 @@
     "step4": "你可以下载原始转写文本和优化后的版本。"
   },
   "settings": {
-    "title": "处理设置",
+    "title": "设置",
     "description": "选择 Transcribe and Refine 处理文件的方式。界面语言可在右上角菜单中切换。",
     "uiLanguage": "界面语言",
-    "engine": "转写引擎",
-    "audioLanguage": "音频语言"
+    "engine": "语音识别引擎",
+    "audioLanguage": "录音语言",
+    "privacy": "仅将转录文本发送至 OpenAI 进行编辑。"
   },
   "engines": {
     "vosk": {
       "title": "Vosk",
-      "description": "使用离线语言模型进行快速本地识别。"
+      "description": "快速识别"
     },
     "whisper": {
       "title": "Whisper",
-      "description": "本地识别质量更高，但通常比 Vosk 更慢。"
+      "description": "多语言"
     }
   },
   "languages": {
@@ -51,36 +52,47 @@
     "zh": "中文"
   },
   "upload": {
-    "title": "上传音频文件",
-    "description": "在 Transcribe and Refine 中，文件会逐个处理，每个文件完成后会立即显示结果。",
-    "limitBadge": "每次请求最多 {maxSizeMb} MB",
-    "dropzoneTitle": "将音频文件拖到这里，或点击选择文件",
-    "hint": "支持格式：{extensions}。单次请求最大大小：{maxSizeMb} MB。"
+    "title": "录音",
+    "description": "添加音频或视频文件。",
+    "limitBadge": "总计不超过 {maxSizeMb} MB",
+    "dropzoneTitle": "将录音拖到此处",
+    "hint": "{extensions}",
+    "browse": "选择文件",
+    "queued": "队列 · {count}"
   },
   "actions": {
-    "process": "处理文件",
+    "process": "开始转录",
     "removeFile": "移除",
     "clearHistory": "清除历史",
-    "confirmClearHistory": "要清除已保存的处理历史吗？"
+    "confirmClearHistory": "要清除已保存的处理历史吗？",
+    "skip": "跳至上传区域",
+    "open": "打开",
+    "openInTab": "在新标签页中打开 · {version}",
+    "downloadFormat": "下载 {format} · {version}"
   },
   "progress": {
     "idleTitle": "等待文件",
     "idleDescription": "选择文件后即可开始处理。",
     "processingSingle": "正在处理 {count} 个文件...",
-    "processingMultiple": "正在处理 {count} 个文件...",
-    "details": "已处理 {processedCount}/{totalFiles} 个文件 • 引擎：{engine} • 音频语言：{language}"
+    "processingMultiple": "正在处理录音…",
+    "details": "已完成 {processedCount}/{totalFiles} · {engine} · {language}",
+    "working": "正在转录…",
+    "complete": "已完成 {succeeded}/{total}。请在结果中查看文本。",
+    "partial": "已转录 {succeeded}/{total}。请在结果中查看错误详情。"
   },
   "history": {
-    "title": "最近结果",
-    "description": "已完成的 Transcribe and Refine 任务会保存在浏览器历史中，方便快速访问。",
+    "title": "结果",
+    "description": "此浏览器中的最近结果。",
     "justNow": "刚刚",
     "processedAt": "处理时间",
     "engine": "引擎",
     "audioLanguage": "音频语言",
     "success": "处理成功",
     "errorLabel": "处理错误",
-    "downloadTranscript": "下载转写文本",
-    "downloadRefined": "下载优化文本"
+    "downloadTranscript": "转录原文",
+    "downloadRefined": "编辑后文本",
+    "emptyTitle": "暂无转录记录",
+    "emptyDescription": "转录原文和编辑后的文本将显示在这里。"
   },
   "errors": {
     "generic": "处理请求时发生错误。",
@@ -91,29 +103,38 @@
     "openai_not_configured": "尚未配置 OpenAI。请在 .env 文件中添加 OPENAI_API_KEY。",
     "unsupported_format": "不支持的文件格式（{extension}）。允许的格式：{allowed_extensions}。",
     "transcription_failed": "无法从该文件中识别出语音内容。",
-    "file_too_large": "文件过大。最大大小：{max_size_mb} MB。",
+    "file_too_large": "总大小超过 {max_size_mb} MB。请选择较小的录音或分批上传文件。",
     "file_not_found": "未找到请求的文件。",
     "invalid_download_path": "无效的文件路径。",
     "download_failed": "无法下载该文件。",
     "no_files_uploaded": "未上传任何文件。",
-    "no_files_selected": "未选择任何文件。"
+    "no_files_selected": "未选择任何文件。",
+    "interrupted": "连接已中断。重新提交剩余文件前，请先查看已有结果。",
+    "no_audio_stream": "文件没有音轨。请选择包含声音的录音。",
+    "refinement_failed": "转录原文已保存。OpenAI 未能完成文本编辑。",
+    "audio_processing_failed": "无法转录该录音。请确认文件可以播放且包含人声。",
+    "upload_storage_failed": "服务器无法保存文件。请检查上传目录的可用空间和写入权限。",
+    "model_missing": "尚未安装所选语言（{language}）的识别模型。请安装后重试。",
+    "transcript_storage_failed": "无法保存转录原文。请检查结果目录的可用空间和写入权限。",
+    "refined_storage_failed": "转录原文已保存。无法保存编辑后的文本。请检查结果目录的可用空间和写入权限。"
   },
   "health": {
     "badges": {
       "ok": "就绪",
-      "warning": "受限",
+      "warning": "需要配置",
       "error": "错误"
     },
     "loading": "检查中...",
     "localReady": "本机本地运行",
-    "openaiConfigured": "OpenAI 已配置",
+    "openaiConfigured": "已配置密钥",
     "openaiMissing": "OpenAI 未配置",
     "whisperAvailable": "已安装",
     "whisperUnavailable": "未安装",
     "summary": {
-      "ready": "本地转写和云端文本优化都已可用。",
-      "openaiMissing": "本地转写可用，但在配置 OPENAI_API_KEY 之前，云端文本优化不可用。",
-      "degraded": "应用正在运行，但部分能力当前不可用。"
-    }
+      "ready": "本地识别可用，OpenAI 密钥已配置。",
+      "openaiMissing": "请在 .env 中设置 OPENAI_API_KEY 并重启应用，再开始转录。",
+      "degraded": "无法检查连接。请刷新页面。"
+    },
+    "unknown": "未验证"
   }
 }

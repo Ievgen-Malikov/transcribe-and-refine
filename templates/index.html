@@ -1,147 +1,134 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8fa">
     <title>Transcribe and Refine</title>
+    <link rel="icon" href="{{ url_for('static', filename='art/brand.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css', v=asset_version) }}">
 </head>
 <body>
-    <div class="page-shell">
-        <main class="app-shell">
-            <section class="hero-card">
-                <div class="hero-header">
-                    <div>
-                        <div class="eyebrow" data-i18n="hero.eyebrow"></div>
-                        <h1 data-i18n="hero.title"></h1>
-                        <p class="subtitle" data-i18n="hero.subtitle"></p>
-                    </div>
-                    <div class="hero-side">
-                        <div class="language-menu" id="uiLanguageMenu">
-                            <button class="language-menu-toggle" id="uiLanguageMenuToggle" type="button" aria-haspopup="true" aria-expanded="false">
-                                <span class="language-menu-current" id="uiLanguageMenuCurrent"></span>
-                                <span class="language-menu-caret">▾</span>
-                            </button>
-                            <div class="language-menu-dropdown" id="uiLanguageMenuDropdown" hidden></div>
-                        </div>
-                        <div class="badge-row">
-                            <span class="pill pill-local" data-i18n="hero.localBadge"></span>
-                            <span class="pill pill-cloud" data-i18n="hero.cloudBadge"></span>
-                        </div>
-                    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true">
+        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 17V6a2 2 0 0 1 2-2h5l2 3h6a2 2 0 0 1 2 2v2M3 18l2.5-6H22l-2.5 7H5a2 2 0 0 1-2-1Z"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h4m5 0h7M4 17h8m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+        <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-4 8.5-8 10-4-1.5-8-5-8-10V6l8-3Z"/><path d="m8.5 11.5 2.5 2.5 4.5-5"/></symbol>
+        <symbol id="i-document" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Z"/><path d="M14 3v5h5M8.5 12.5h7m-7 4h5"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+        <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-8H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    </svg>
+    <a class="skip-link" href="#uploadArea" data-i18n="actions.skip">Skip to upload</a>
+    <header class="site-head">
+        <div class="head-inner wrap">
+            <a href="#main" class="brand"><img src="{{ url_for('static', filename='art/brand.svg') }}" alt="" width="34" height="34">Transcribe <span>&amp;</span> Refine</a>
+            <nav class="head-nav">
+                <a class="history-link" href="#resultsSection">{{ icon('history') }}<span data-i18n="history.title">Results</span></a>
+                <div class="language-menu" id="uiLanguageMenu">
+                    <button id="uiLanguageMenuToggle" class="language-menu-toggle" type="button" aria-controls="uiLanguageMenuDropdown" aria-expanded="false">
+                        {{ icon('globe') }}<span id="uiLanguageMenuCurrent">English</span>{{ icon('chevron') }}
+                    </button>
+                    <div id="uiLanguageMenuDropdown" class="language-menu-dropdown" hidden></div>
+                </div>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap workspace" id="main">
+        <h1 id="pageTitle">
+            <span data-i18n="hero.title">Audio to text</span>
+            <img class="title-wave" src="{{ url_for('static', filename='art/sound-wave.png') }}" width="1200" height="450" alt="">
+        </h1>
+
+        <div class="studio">
+            <section class="upload-panel" aria-labelledby="uploadTitle">
+                <div class="panel-heading">
+                    <h2 id="uploadTitle">{{ icon('wave') }}<span data-i18n="upload.title">Recordings</span></h2>
+                    <span id="uploadLimitBadge" class="limit"></span>
+                </div>
+                <button type="button" class="dropzone" id="uploadArea" aria-labelledby="browseLabel" aria-describedby="uploadHintText">
+                    <span class="upload-mark">{{ icon('upload') }}</span>
+                    <span class="drop-copy">
+                        <span id="dropLabel" class="drop-title" data-i18n="upload.dropzoneTitle">Drop recordings here</span>
+                        <span id="uploadHintText" class="format-hint"></span>
+                    </span>
+                    <span class="browse">{{ icon('folder') }}<span id="browseLabel" data-i18n="upload.browse">Choose files</span></span>
+                </button>
+                <input id="fileInput" type="file" accept=".{{ app_config.allowedExtensions|join(',.') }},audio/mp4,audio/x-m4a" multiple hidden>
+                <div class="queue" id="queue" hidden>
+                    <h3 id="queueHeading" aria-live="polite"></h3>
+                    <ul class="file-list" role="list" id="fileList" aria-labelledby="queueHeading"></ul>
                 </div>
             </section>
 
-            <section class="grid-two">
-                <div class="panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2 class="panel-title" data-i18n="status.title"></h2>
-                            <p class="panel-description" data-i18n="status.description"></p>
+            <section class="settings-panel" aria-labelledby="settingsTitle">
+                <div class="settings-heading">
+                    <h2 id="settingsTitle">{{ icon('settings') }}<span data-i18n="settings.title">Settings</span></h2>
+                    <details class="health">
+                        <summary><span data-i18n="status.title">System status</span><span id="healthBadge" class="status-chip"></span>{{ icon('chevron') }}</summary>
+                        <div class="health-report">
+                            <p id="healthSummary" data-i18n="status.loading"></p>
+                            <dl>
+                                <div><dt data-i18n="status.localLabel"></dt><dd id="localProcessingStatus"></dd></div>
+                                <div><dt data-i18n="status.cloudLabel"></dt><dd id="cloudRefinerStatus"></dd></div>
+                                <div><dt data-i18n="status.whisperLabel"></dt><dd id="whisperStatus"></dd></div>
+                            </dl>
                         </div>
-                        <span class="status-chip" id="healthBadge"></span>
-                    </div>
-                    <p class="status-summary" id="healthSummary" data-i18n="status.loading"></p>
-                    <div class="status-stack">
-                        <div class="status-row">
-                            <span class="status-label" data-i18n="status.localLabel"></span>
-                            <span class="status-value" id="localProcessingStatus"></span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-label" data-i18n="status.cloudLabel"></span>
-                            <span class="status-value" id="cloudRefinerStatus"></span>
-                        </div>
-                        <div class="status-row">
-                            <span class="status-label" data-i18n="status.whisperLabel"></span>
-                            <span class="status-value" id="whisperStatus"></span>
-                        </div>
-                    </div>
+                    </details>
                 </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2 class="panel-title" data-i18n="workflow.title"></h2>
-                            <p class="panel-description" data-i18n="workflow.description"></p>
-                        </div>
+                <div class="settings-fields">
+                    <div class="language-field">
+                        <label class="field-label" for="audioLanguageSelect" data-i18n="settings.audioLanguage">Recording language</label>
+                        <div class="select-wrap"><div id="audioLanguageOptions"></div>{{ icon('chevron') }}</div>
                     </div>
-                    <ol class="workflow-list">
-                        <li data-i18n="workflow.step1"></li>
-                        <li data-i18n="workflow.step2"></li>
-                        <li data-i18n="workflow.step3"></li>
-                        <li data-i18n="workflow.step4"></li>
-                    </ol>
+                    <fieldset class="engine-field">
+                        <legend class="field-label" data-i18n="settings.engine">Speech recognition</legend>
+                        <div id="engineOptions"></div>
+                    </fieldset>
                 </div>
             </section>
 
-            <section class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title" data-i18n="settings.title"></h2>
-                        <p class="panel-description" data-i18n="settings.description"></p>
-                    </div>
+            <div class="submit-panel">
+                <p class="privacy-note">{{ icon('shield') }}<span data-i18n="settings.privacy"></span></p>
+                <button type="button" class="btn primary" id="uploadBtn" disabled>{{ icon('play') }}<span data-i18n="actions.process">Transcribe</span></button>
+                <div class="feedback" id="uploadFeedback" role="status"></div>
+                <div class="progress" id="progress" role="status" aria-live="polite">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <div><strong id="progressText"></strong><p id="progressDetails"></p></div>
                 </div>
-
-                <div class="settings-grid">
-                    <div class="setting-group">
-                        <div class="setting-label" data-i18n="settings.engine"></div>
-                        <div class="selector-grid" id="engineOptions"></div>
-                    </div>
-
-                    <div class="setting-group full-width">
-                        <div class="setting-label" data-i18n="settings.audioLanguage"></div>
-                        <div class="selector-grid" id="audioLanguageOptions"></div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel upload-panel">
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title" data-i18n="upload.title"></h2>
-                        <p class="panel-description" data-i18n="upload.description"></p>
-                    </div>
-                    <span class="helper-badge" id="uploadLimitBadge"></span>
-                </div>
-
-                <div class="upload-area" id="uploadArea">
-                    <div class="upload-icon">📁</div>
-                    <div class="upload-text" data-i18n="upload.dropzoneTitle"></div>
-                    <div class="upload-hint" id="uploadHintText"></div>
-                    <input type="file" id="fileInput" accept=".mp3,.wav,.ogg,.opus,.oga,.m4a,audio/mp4,audio/x-m4a" multiple>
-                </div>
-
-                <div class="file-list" id="fileList"></div>
-
-                <div class="actions-row">
-                    <button class="btn btn-primary" id="uploadBtn" disabled data-i18n="actions.process"></button>
-                </div>
-            </section>
-
-            <div class="progress" id="progress">
-                <div class="spinner"></div>
-                <div class="progress-text" id="progressText"></div>
-                <div class="progress-details" id="progressDetails"></div>
             </div>
+        </div>
 
-            <section class="panel results-panel" id="resultsSection" hidden>
-                <div class="panel-header">
-                    <div>
-                        <h2 class="panel-title" data-i18n="history.title"></h2>
-                        <p class="panel-description" data-i18n="history.description"></p>
-                    </div>
-                    <div class="secondary-actions">
-                        <button class="btn btn-secondary btn-danger" id="clearHistoryBtn" data-i18n="actions.clearHistory"></button>
-                    </div>
-                </div>
-                <div class="results" id="results"></div>
-            </section>
-        </main>
-    </div>
-
-    <script>
-        window.APP_CONFIG = {{ app_config|tojson }};
-    </script>
-    <script src="{{ url_for('static', filename='js/index.js', v=asset_version) }}"></script>
+        <section class="history-panel" id="resultsSection" aria-labelledby="historyTitle">
+            <div class="panel-heading"><h2 id="historyTitle">{{ icon('history') }}<span data-i18n="history.title">Results</span></h2>
+                <button class="text-button" id="clearHistoryBtn" type="button" hidden>{{ icon('trash') }}<span data-i18n="actions.clearHistory">Clear history</span></button>
+            </div>
+            <div class="empty-history" id="historyEmpty">
+                {{ icon('document') }}
+                <div><h3 data-i18n="history.emptyTitle">No transcripts yet</h3><p data-i18n="history.emptyDescription"></p></div>
+            </div>
+            <div class="results" id="results"></div>
+        </section>
+    </main>
+    <template id="resultOutput">
+        <div class="result-output" role="group">
+            <p class="output-title"></p>
+            <div class="output-actions">
+                <a class="preview-link" target="_blank" rel="noopener noreferrer">{{ icon('open') }}<span></span></a>
+                <a class="txt-link" download>{{ icon('download') }}TXT</a>
+                <a class="md-link" download>{{ icon('download') }}MD</a>
+            </div>
+        </div>
+    </template>
+    <script>window.APP_CONFIG = {{ app_config|tojson }};</script>
+    <script type="module" src="{{ url_for('static', filename='js/index.js', v=asset_version) }}"></script>
 </body>
 </html>

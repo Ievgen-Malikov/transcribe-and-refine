@@ -1,0 +1,25 @@
+name: Windows model installer
+
+on:
+  push:
+    paths:
+      - download_vosk_model.ps1
+      - tests/powershell/**
+      - .github/workflows/vosk-installer.yml
+  pull_request:
+    paths:
+      - download_vosk_model.ps1
+      - tests/powershell/**
+      - .github/workflows/vosk-installer.yml
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\tests\powershell\test-vosk-installer.ps1

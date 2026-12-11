@@ -46,7 +46,8 @@ uploads/
 results/
 
 # Vosk Models
-vosk-model/
+/vosk-model/*
+!/vosk-model/.gitkeep
 vosk-model-*/
 model/
 

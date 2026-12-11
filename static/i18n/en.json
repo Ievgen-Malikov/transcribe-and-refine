@@ -4,17 +4,17 @@
   },
   "hero": {
     "eyebrow": "Local speech-to-text workflow",
-    "title": "Transcribe and Refine your audio locally",
-    "subtitle": "Transcribe and Refine runs speech recognition on your own machine with Vosk or Whisper, then optionally cleans the transcript with OpenAI. Interface language and audio language are configured separately.",
+    "title": "Audio to text",
+    "subtitle": "Turn a recording into a transcript you can read, edit and share.",
     "localBadge": "Local transcription",
     "cloudBadge": "Cloud refinement"
   },
   "status": {
-    "title": "Runtime status",
+    "title": "Service status",
     "description": "Check which parts of the Transcribe and Refine pipeline are available before you start processing.",
     "loading": "Checking application capabilities...",
-    "localLabel": "Speech-to-text",
-    "cloudLabel": "Transcript refinement",
+    "localLabel": "Speech recognition",
+    "cloudLabel": "Text editing",
     "whisperLabel": "Whisper engine"
   },
   "workflow": {
@@ -26,20 +26,21 @@
     "step4": "You can download both the raw transcript and the refined version."
   },
   "settings": {
-    "title": "Processing settings",
+    "title": "Settings",
     "description": "Choose how Transcribe and Refine should process your files. The interface language is available in the top-right menu.",
     "uiLanguage": "Interface language",
-    "engine": "Transcription engine",
-    "audioLanguage": "Audio language"
+    "engine": "Recognition engine",
+    "audioLanguage": "Spoken language",
+    "privacy": "Only the transcript is sent to OpenAI for editing."
   },
   "engines": {
     "vosk": {
       "title": "Vosk",
-      "description": "Fast local recognition with language-specific offline models."
+      "description": "Fast"
     },
     "whisper": {
       "title": "Whisper",
-      "description": "Higher quality local recognition, usually slower than Vosk."
+      "description": "Multilingual"
     }
   },
   "languages": {
@@ -51,36 +52,47 @@
     "zh": "Chinese"
   },
   "upload": {
-    "title": "Upload audio files",
-    "description": "Files are processed one by one in Transcribe and Refine, and results appear as soon as each file finishes.",
-    "limitBadge": "Up to {maxSizeMb} MB per request",
-    "dropzoneTitle": "Drop audio files here or click to browse",
-    "hint": "Supported formats: {extensions}. Maximum request size: {maxSizeMb} MB."
+    "title": "Recordings",
+    "description": "Add an audio or video file.",
+    "limitBadge": "{maxSizeMb} MB total",
+    "dropzoneTitle": "Drop recordings here",
+    "hint": "{extensions}",
+    "browse": "Choose files",
+    "queued": "In queue · {count}"
   },
   "actions": {
-    "process": "Process files",
+    "process": "Transcribe",
     "removeFile": "Remove",
     "clearHistory": "Clear history",
-    "confirmClearHistory": "Clear the saved processing history?"
+    "confirmClearHistory": "Clear the saved processing history?",
+    "skip": "Skip to upload",
+    "open": "Open",
+    "openInTab": "Open in a new tab · {version}",
+    "downloadFormat": "Download {format} · {version}"
   },
   "progress": {
     "idleTitle": "Waiting for files",
     "idleDescription": "Choose files and start processing when you are ready.",
     "processingSingle": "Processing {count} file...",
-    "processingMultiple": "Processing {count} files...",
-    "details": "Processed {processedCount} of {totalFiles} files • Engine: {engine} • Audio language: {language}"
+    "processingMultiple": "Processing recordings…",
+    "details": "{processedCount} of {totalFiles} · {engine} · {language}",
+    "working": "Transcribing…",
+    "complete": "Completed · {succeeded} of {total}. Your text is in Results.",
+    "partial": "Transcribed {succeeded} of {total}. See Results for details about the errors."
   },
   "history": {
-    "title": "Recent results",
-    "description": "Completed Transcribe and Refine jobs are stored in your browser history for quick access.",
+    "title": "Results",
+    "description": "Recent activity in this browser.",
     "justNow": "just now",
     "processedAt": "Processed",
     "engine": "Engine",
     "audioLanguage": "Audio language",
     "success": "Processed successfully",
     "errorLabel": "Processing error",
-    "downloadTranscript": "Download transcript",
-    "downloadRefined": "Download refined text"
+    "downloadTranscript": "Original transcript",
+    "downloadRefined": "Edited text",
+    "emptyTitle": "No transcripts yet",
+    "emptyDescription": "Your transcript and edited text will appear here."
   },
   "errors": {
     "generic": "Something went wrong while processing the request.",
@@ -91,29 +103,38 @@
     "openai_not_configured": "OpenAI is not configured. Add OPENAI_API_KEY to your .env file.",
     "unsupported_format": "Unsupported file format ({extension}). Allowed formats: {allowed_extensions}.",
     "transcription_failed": "No speech could be transcribed from this file.",
-    "file_too_large": "The file is too large. Maximum size: {max_size_mb} MB.",
+    "file_too_large": "This upload exceeds {max_size_mb} MB. Choose a smaller recording or send fewer files together.",
     "file_not_found": "The requested file was not found.",
     "invalid_download_path": "Invalid file path.",
     "download_failed": "The file could not be downloaded.",
     "no_files_uploaded": "No files were uploaded.",
-    "no_files_selected": "No files were selected."
+    "no_files_selected": "No files were selected.",
+    "interrupted": "The connection was interrupted. Check the results before retrying any remaining files.",
+    "no_audio_stream": "This file has no audio track. Choose a recording that includes audio.",
+    "refinement_failed": "Your transcript is saved. OpenAI could not finish editing it.",
+    "audio_processing_failed": "Could not read or transcribe this recording. Check that it plays and contains speech.",
+    "upload_storage_failed": "The server could not save the upload. Check that the upload folder is writable and has free space.",
+    "model_missing": "No recognition model is installed for the selected language ({language}). Install the model and try again.",
+    "transcript_storage_failed": "The server could not save the original transcript. Check the free space and write permissions for the results folder.",
+    "refined_storage_failed": "Your original transcript is saved. The server could not save the edited text. Check the free space and write permissions for the results folder."
   },
   "health": {
     "badges": {
       "ok": "Ready",
-      "warning": "Limited",
+      "warning": "Setup needed",
       "error": "Error"
     },
     "loading": "Checking...",
     "localReady": "Local on this machine",
-    "openaiConfigured": "OpenAI configured",
+    "openaiConfigured": "Key configured",
     "openaiMissing": "OpenAI not configured",
     "whisperAvailable": "Installed",
     "whisperUnavailable": "Not installed",
     "summary": {
-      "ready": "Local transcription and cloud refinement are ready to use.",
-      "openaiMissing": "Local transcription is available, but cloud refinement is disabled until OPENAI_API_KEY is configured.",
-      "degraded": "The application is running, but some capabilities are unavailable."
-    }
+      "ready": "Local recognition is available. The OpenAI key is configured.",
+      "openaiMissing": "Add OPENAI_API_KEY to .env and restart the app to enable transcription.",
+      "degraded": "Could not check the connection. Refresh the page to try again."
+    },
+    "unknown": "Unknown"
   }
 }

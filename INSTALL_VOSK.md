@@ -1,89 +1,22 @@
-# Installing a Vosk Model
+# Installing a Vosk model
 
-## Option 1: Use the helper script
+Install a model for the language spoken in your recording. The interface language can be set independently. For a first English recording, the [small US English model](https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip) is about 40 MB.
 
-This is the easiest setup path on Windows:
+## Install on any operating system
 
-```powershell
-.\download_vosk_model.ps1 en full
-.\download_vosk_model.ps1 ru full
-.\download_vosk_model.ps1 zh full
-```
+1. Select a model from the [official Vosk catalog](https://alphacephei.com/vosk/models) and extract its ZIP file.
+2. Open the included `vosk-model/` directory next to `app.py`.
+3. Move the extracted model folder underneath `vosk-model` and rename it to the language code. For English, the folder that contains `am/` and `conf/` becomes `vosk-model/en/`.
+4. Check that `vosk-model/en/am/final.mdl` exists for the small English model. Start the app, select **Vosk** and the corresponding spoken language. Restart the server after replacing a loaded model.
 
-The script creates the correct folder layout automatically:
+## Windows helper
 
-```text
-vosk-model/
-  en/
-  ru/
-  zh/
-```
-
-## Option 2: Install a model manually
-
-### 1. Download a model
-
-Browse the official Vosk model list:
-
-- https://alphacephei.com/vosk/models
-
-Example English model:
-
-- `vosk-model-en-us-0.22`
-
-Example Russian model:
-
-- `vosk-model-ru-0.42`
-
-### 2. Extract it into the project
-
-The app expects models in language-specific directories:
-
-```text
-transcribe-and-refine/
-├── vosk-model/
-│   ├── en/
-│   │   ├── am/
-│   │   ├── conf/
-│   │   ├── graph/
-│   │   └── ...
-│   └── ru/
-│       ├── am/
-│       ├── conf/
-│       ├── graph/
-│       └── ...
-├── app.py
-└── ...
-```
-
-### 3. Verify the structure
-
-Each language folder should contain standard Vosk model files such as:
-
-- `am/`
-- `conf/`
-- `graph/`
-- `ivector/`
-
-## PowerShell example for manual installation
+From PowerShell in the project folder, this command downloads and extracts the small English model:
 
 ```powershell
-Invoke-WebRequest -Uri "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip" -OutFile "vosk-model.zip"
-Expand-Archive -Path "vosk-model.zip" -DestinationPath "."
-Move-Item -Path "vosk-model-en-us-0.22" -Destination "vosk-model\en"
-Remove-Item "vosk-model.zip"
+.\download_vosk_model.ps1 en small
 ```
 
-## Custom model paths
+The script supports `small` and `full` for `en` and `ru`, and `full` for `es`, `fr`, `de` and `zh`. If PowerShell restricts local scripts, follow the manual steps above. When reinstalling, the helper requests confirmation before removing the existing language directory.
 
-If you want to use a custom location, pass the path explicitly:
-
-```python
-transcriber = VoskTranscriber(model_path="path/to/your/model")
-```
-
-## Notes
-
-- Vosk models are usually large; install only the languages you need
-- The models work offline after download
-- Full models usually provide better quality than small ones
+See [model directories](VOSK_MODELS_STRUCTURE.md) for folder examples and legacy layouts. Return to the [English](README.md) or [Russian](README.ru.md) quick start to configure the API key and launch the app.

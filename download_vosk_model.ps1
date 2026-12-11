@@ -2,13 +2,14 @@
 # Usage: .\download_vosk_model.ps1 [language] [small|full]
 # Example: .\download_vosk_model.ps1 ru full
 
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
-
 param(
     [string]$Language = "ru",
+    [ValidateSet('small', 'full')]
     [string]$ModelSize = "small"
 )
+
+$ErrorActionPreference = 'Stop'
+$Language = $Language.ToLowerInvariant()
 
 Write-Host "=== Vosk Model Installation ===" -ForegroundColor Cyan
 Write-Host "Language: $Language" -ForegroundColor Cyan
@@ -57,85 +58,76 @@ $Models = @{
     }
 }
 
-$ModelKey = "${Language}_$(if ($ModelSize -eq 'small') {'small'} else {'full'})"
-$ModelInfo = $Models[$ModelKey]
+$ModelInfo = $Models["${Language}_$ModelSize"]
+if (-not $ModelInfo) { throw "Unknown model. Supported: $($Models.Keys -join ', ')." }
 
-if (-not $ModelInfo) {
-    Write-Host "Error: Model not found for language '$Language' and size '$ModelSize'" -ForegroundColor Red
-    Write-Host "Available combinations:" -ForegroundColor Yellow
-    Write-Host "  ru small, ru full" -ForegroundColor Yellow
-    Write-Host "  en small, en full" -ForegroundColor Yellow
-    Write-Host "  es full, fr full, de full, zh full" -ForegroundColor Yellow
-    exit 1
-}
+$ModelsRoot = Join-Path $PSScriptRoot 'vosk-model'
+[void][IO.Directory]::CreateDirectory($ModelsRoot)
+$Target = Join-Path $ModelsRoot $Language
+$Staging = Join-Path $ModelsRoot ".$Language.install"
+$Previous = Join-Path $ModelsRoot ".$Language.previous"
 
-$ModelName = $ModelInfo.Name
-$ModelUrl = $ModelInfo.Url
-Write-Host "Selected: $ModelName ($($ModelInfo.Size))" -ForegroundColor Green
-
-$ZipFile = "vosk-model-temp.zip"
-$TargetDir = "vosk-model\$Language"
-
-# Create vosk-model directory if it does not exist
-if (-not (Test-Path "vosk-model")) {
-    New-Item -ItemType Directory -Path "vosk-model" | Out-Null
-}
-
-# Check whether a model for the language is already installed
-if (Test-Path $TargetDir) {
-    Write-Host "A model for language '$Language' is already installed" -ForegroundColor Yellow
-    $Response = Read-Host "Do you want to reinstall? (y/n)"
-    if ($Response -ne "y") {
-        Write-Host "Installation cancelled" -ForegroundColor Yellow
-        exit
+function Test-ModelLayout($Directory) {
+    # Vosk identifies these published models by the acoustic weights and model config.
+    foreach ($name in @('am/final.mdl', 'conf/model.conf')) {
+        $file = Get-Item -LiteralPath (Join-Path $Directory $name) -ErrorAction SilentlyContinue
+        if (-not ($file -is [IO.FileInfo]) -or $file.Length -eq 0) { return $false }
     }
-    Remove-Item -Recurse -Force $TargetDir
+    return $true
 }
 
-# Download
-Write-Host "`nDownloading model..." -ForegroundColor Cyan
+# Each language owns its staged archive and swap. Closing the handle releases the lock
+# even if the process exits while downloading or publishing a model.
 try {
-    Invoke-WebRequest -Uri $ModelUrl -OutFile $ZipFile
-    Write-Host "Model downloaded successfully" -ForegroundColor Green
-} catch {
-    Write-Host "Download error: $_" -ForegroundColor Red
-    exit 1
+    $Lock = [IO.FileStream]::new(
+        "$Staging.lock", [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite,
+        [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose
+    )
+} catch [IO.IOException] {
+    throw "Could not lock the $Language installation. Another installer may be running. $_"
 }
 
-# Extract
-Write-Host "`nExtracting archive..." -ForegroundColor Cyan
 try {
-    Expand-Archive -Path $ZipFile -DestinationPath "." -Force
-    Write-Host "Archive extracted" -ForegroundColor Green
-} catch {
-    Write-Host "Extraction error: $_" -ForegroundColor Red
-    Remove-Item $ZipFile -ErrorAction SilentlyContinue
-    exit 1
-}
-
-# Move the extracted model into the language-specific folder
-Write-Host "`nSetting up model..." -ForegroundColor Cyan
-try {
-    if (Test-Path $ModelName) {
-        Move-Item -Path $ModelName -Destination $TargetDir
-        Write-Host "Model installed in '$TargetDir'" -ForegroundColor Green
-    } else {
-        Write-Host "Error: folder $ModelName not found" -ForegroundColor Red
-        exit 1
+    if ([IO.Directory]::Exists($Previous)) {
+        if (-not [IO.Directory]::Exists($Target)) {
+            [IO.Directory]::Move($Previous, $Target)
+        } elseif (Test-ModelLayout $Target) {
+            # The last run published the replacement before it stopped.
+            [IO.Directory]::Delete($Previous, $true)
+        } else {
+            throw "Check the model at $Target before removing its backup at $Previous."
+        }
     }
-} catch {
-    Write-Host "Move error: $_" -ForegroundColor Red
-    exit 1
+    if ([IO.Directory]::Exists($Staging)) { [IO.Directory]::Delete($Staging, $true) }
+    $Replacing = [IO.Directory]::Exists($Target)
+    if ($Replacing -and (Read-Host "Replace the existing $Language model? (y/n)") -ne 'y') {
+        Write-Host 'Installation cancelled'
+        return
+    }
+
+    [void][IO.Directory]::CreateDirectory($Staging)
+    $ZipFile = Join-Path $Staging 'download.zip'
+    Write-Host "Downloading $($ModelInfo.Name) ($($ModelInfo.Size))..."
+    Invoke-WebRequest -UseBasicParsing -Uri $ModelInfo.Url -OutFile $ZipFile
+    Expand-Archive -LiteralPath $ZipFile -DestinationPath $Staging
+    $Candidate = Join-Path $Staging $ModelInfo.Name
+    if (-not (Test-ModelLayout $Candidate)) {
+        throw "The archive does not contain the expected model files for $($ModelInfo.Name)."
+    }
+
+    if ($Replacing) { [IO.Directory]::Move($Target, $Previous) }
+    try {
+        [IO.Directory]::Move($Candidate, $Target)
+    } catch {
+        if ($Replacing) { [IO.Directory]::Move($Previous, $Target) }
+        throw
+    }
+    if ($Replacing) { [IO.Directory]::Delete($Previous, $true) }
+    Write-Host "Model installed in $Target"
+} finally {
+    try {
+        if ([IO.Directory]::Exists($Staging)) { [IO.Directory]::Delete($Staging, $true) }
+    } finally {
+        $Lock.Dispose()
+    }
 }
-
-# Clean up
-Remove-Item $ZipFile -ErrorAction SilentlyContinue
-
-Write-Host "`n=== Installation completed successfully! ===" -ForegroundColor Green
-Write-Host "Model location: $TargetDir/" -ForegroundColor Cyan
-Write-Host "Language: $Language" -ForegroundColor Cyan
-Write-Host "This folder is already in .gitignore and won't be committed to Git" -ForegroundColor Yellow
-Write-Host "`nTo install models for other languages:" -ForegroundColor Yellow
-Write-Host "  .\download_vosk_model.ps1 en full" -ForegroundColor White
-Write-Host "  .\download_vosk_model.ps1 es full" -ForegroundColor White
-Write-Host "  .\download_vosk_model.ps1 zh full" -ForegroundColor White
