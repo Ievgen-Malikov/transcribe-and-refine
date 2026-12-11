@@ -73,6 +73,8 @@ The default editing model is `gpt-4o`. To use another model available to your AP
 
 ### 5. Start the app and transcribe
 
+In PyCharm, open the repository folder and select the `venv` created in step 2 as the project interpreter. Choose **Transcribe and Refine** in the run widget and click **Run ▶**. The app reads the same local `.env` used by the terminal command below. If the server is already running in a terminal, stop it with **Ctrl+C** before starting it in PyCharm.
+
 | macOS / Linux (environment active) | Windows PowerShell |
 | --- | --- |
 | `python app.py` | `.\venv\Scripts\python.exe app.py` |
