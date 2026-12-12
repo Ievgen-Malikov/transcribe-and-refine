@@ -46,6 +46,7 @@
   "languages": {
     "en": "英语",
     "ru": "俄语",
+    "uk": "乌克兰语",
     "es": "西班牙语",
     "fr": "法语",
     "de": "德语",
@@ -95,6 +96,7 @@
     "emptyDescription": "转录原文和编辑后的文本将显示在这里。"
   },
   "errors": {
+    "language_load_failed": "无法加载所选语言。请重新选择。",
     "generic": "处理请求时发生错误。",
     "connection": "无法连接到服务器。请确认应用正在 http://localhost:5000 上运行。",
     "invalid_engine": "不支持的引擎：{engine}。",

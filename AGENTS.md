@@ -10,7 +10,7 @@ These instructions apply throughout this repository. If a directory you change h
 | Per-file processing or result downloads | `app.py` | Stream reader, Results and history in `static/js/index.js`; Flask and browser tests |
 | Audio preparation, recognition or models | `audio_converter.py`, `transcribe.py`, `transcribe_whisper.py` | Optional engine detection, health response, model setup docs, audio tests |
 | OpenAI editing | `openai_refiner.py` | Partial-result handling in `app.py`, credentials in `config.py`, Responses and Chat Completions tests |
-| Interactions, layout or copy | `templates/index.html`, `static/css/index.css`, `static/js/index.js`, `static/i18n/` | Browser tests, keyboard interaction, narrow viewports, all six translations |
+| Interactions, layout or copy | `templates/index.html`, `static/css/index.css`, `static/js/index.js`, `static/i18n/` | Browser tests, keyboard interaction, narrow viewports, all translation catalogs |
 | Setup or dependency changes | `requirements.txt`, `requirements-whisper.txt`, `requirements-test.txt`, `env.example` | Both READMEs, GitHub workflows, Python version floor and Vosk platform markers |
 
 ## Preserve the boundaries

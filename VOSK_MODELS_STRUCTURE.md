@@ -20,10 +20,11 @@ A model archive may contain extra directories such as `ivector/`. Keep the archi
 | Spoken language | Directory |
 | --- | --- |
 | English | `vosk-model/en/` |
-| Russian | `vosk-model/ru/` |
+| German | `vosk-model/de/` |
 | Spanish | `vosk-model/es/` |
 | French | `vosk-model/fr/` |
-| German | `vosk-model/de/` |
+| Russian | `vosk-model/ru/` |
+| Ukrainian | `vosk-model/uk/` |
 | Chinese | `vosk-model/zh/` |
 
 The recognizer checks the language-specific directory first. Older installations can use `vosk-model-<language>/`, `vosk-model-small-<language>/` or a single flat `vosk-model/` containing acoustic weights at `am/final.mdl` or `final.mdl`. Use the table layout for several languages.

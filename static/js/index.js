@@ -5,9 +5,12 @@ const APP_CONFIG = window.APP_CONFIG || {};
 const UI_LANGUAGE_STORAGE_KEY = 'uiLanguage';
 
 const UI_LANGUAGES = {
-    en: 'English', ru: 'Русский', es: 'Español',
-    fr: 'Français', de: 'Deutsch', zh: '中文',
+    en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français',
+    ru: 'Русский', uk: 'Українська', zh: '中文',
 };
+const supportedUiLanguages = APP_CONFIG.supportedUiLanguages || Object.keys(UI_LANGUAGES);
+const defaultUiLanguage = supportedUiLanguages.includes(APP_CONFIG.defaultUiLanguage)
+    ? APP_CONFIG.defaultUiLanguage : 'en';
 
 const ENGINE_META = {
     vosk: {
@@ -57,6 +60,7 @@ let isUiLanguageMenuOpen = false;
 let activeUpload = null;
 let notice = null;
 let languageRequest = 0;
+let languageLoadFailed = false;
 
 function hasUiLanguageMenu() {
     return Boolean(uiLanguageMenu && uiLanguageMenuToggle && uiLanguageMenuCurrent && uiLanguageMenuDropdown);
@@ -81,20 +85,15 @@ function t(key, variables = {}) {
 }
 
 function normalizeLanguageCode(code) {
-    const supported = APP_CONFIG.supportedUiLanguages || Object.keys(UI_LANGUAGES);
-    return supported.includes(code) ? code : APP_CONFIG.defaultUiLanguage || 'en';
+    return supportedUiLanguages.includes(code) ? code : defaultUiLanguage;
 }
 
 function detectInitialUiLanguage() {
     try {
-        const storedLanguage = localStorage.getItem(UI_LANGUAGE_STORAGE_KEY);
-        if (storedLanguage) return normalizeLanguageCode(storedLanguage);
+        return normalizeLanguageCode(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY));
     } catch {
-        // The interface is usable without persistent browser storage.
+        return defaultUiLanguage;
     }
-
-    const browserLanguage = (navigator.language || 'en').slice(0, 2).toLowerCase();
-    return normalizeLanguageCode(browserLanguage);
 }
 
 function getAllowedExtensionsLabel() {
@@ -162,20 +161,23 @@ function updateUploadButtonState() {
     buttonLabel.textContent = t(activeUpload ? 'progress.working' : 'actions.process');
 }
 
-function renderFeedback() {
+function getUploadFeedbackMessage() {
     if (selectionExceedsLimit()) {
-        uploadFeedback.textContent = t('errors.file_too_large', { max_size_mb: APP_CONFIG.maxContentLengthMb });
-    } else if (notice) {
-        uploadFeedback.textContent = notice.messageKey
+        return t('errors.file_too_large', { max_size_mb: APP_CONFIG.maxContentLengthMb });
+    }
+    if (notice) {
+        return notice.messageKey
             ? t(notice.messageKey, notice)
             : localizeError(notice);
-    } else if (latestHealthState?.status === 'error') {
-        uploadFeedback.textContent = t('health.summary.degraded');
-    } else if (latestHealthState && !isOpenAiConfigured()) {
-        uploadFeedback.textContent = t('health.summary.openaiMissing');
-    } else {
-        uploadFeedback.textContent = '';
     }
+    if (latestHealthState?.status === 'error') return t('health.summary.degraded');
+    if (latestHealthState && !isOpenAiConfigured()) return t('health.summary.openaiMissing');
+    return '';
+}
+
+function renderFeedback() {
+    const languageError = languageLoadFailed ? t('errors.language_load_failed') : '';
+    uploadFeedback.textContent = [getUploadFeedbackMessage(), languageError].filter(Boolean).join(' ');
 }
 
 function setUploadingState(context) {
@@ -260,7 +262,7 @@ function renderUiLanguageMenu() {
     uiLanguageMenuCurrent.textContent = UI_LANGUAGES[currentUiLanguage];
     uiLanguageMenuToggle.setAttribute('aria-label', t('settings.uiLanguage') + ' · ' + UI_LANGUAGES[currentUiLanguage]);
     uiLanguageMenuDropdown.replaceChildren();
-    for (const code of APP_CONFIG.supportedUiLanguages || Object.keys(UI_LANGUAGES)) {
+    for (const code of supportedUiLanguages) {
         const option = document.createElement('button');
         option.type = 'button';
         option.className = 'language-menu-option';
@@ -346,7 +348,12 @@ function renderAudioLanguageOptions() {
     select.id = 'audioLanguageSelect';
     select.name = 'audio-language';
     select.setAttribute('aria-label', t('settings.audioLanguage'));
-    for (const languageCode of APP_CONFIG.supportedAudioLanguages || []) {
+    const codes = APP_CONFIG.supportedAudioLanguages || [];
+    const collator = new Intl.Collator(currentUiLanguage);
+    const orderedCodes = codes.filter(code => code !== 'en')
+        .sort((left, right) => collator.compare(getLanguageLabel(left), getLanguageLabel(right)));
+    if (codes.includes('en')) orderedCodes.unshift('en');
+    for (const languageCode of orderedCodes) {
         select.add(new Option(getLanguageLabel(languageCode), languageCode));
     }
     select.value = selectedAudioLanguage;
@@ -586,17 +593,26 @@ async function loadTranslations(languageCode) {
     return response.json();
 }
 
-async function setUiLanguage(languageCode) {
+async function setUiLanguage(languageCode, { remember = false } = {}) {
     const normalizedLanguage = normalizeLanguageCode(languageCode);
     const request = ++languageRequest;
-    const nextTranslations = await loadTranslations(normalizedLanguage);
+    let nextTranslations;
+    try {
+        nextTranslations = await loadTranslations(normalizedLanguage);
+    } catch (error) {
+        if (request !== languageRequest) return;
+        throw error;
+    }
     if (request !== languageRequest) return;
+    languageLoadFailed = false;
     translations = nextTranslations;
     currentUiLanguage = normalizedLanguage;
-    try {
-        localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, normalizedLanguage);
-    } catch {
-        // The selection still applies for this page.
+    if (remember) {
+        try {
+            localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, normalizedLanguage);
+        } catch {
+            // The selection still applies for this page.
+        }
     }
 
     renderStaticTranslations();
@@ -683,7 +699,10 @@ function attachEventListeners() {
 
             setUiLanguageMenuOpen(false);
             uiLanguageMenuToggle.focus();
-            void setUiLanguage(option.dataset.languageCode).catch(() => showGeneralError({ error_code: 'connection' }));
+            void setUiLanguage(option.dataset.languageCode, { remember: true }).catch(() => {
+                languageLoadFailed = true;
+                renderFeedback();
+            });
         });
     }
 
@@ -735,8 +754,7 @@ function attachEventListeners() {
 
 async function initializeApp() {
     try {
-        currentUiLanguage = detectInitialUiLanguage();
-        await setUiLanguage(currentUiLanguage);
+        await setUiLanguage(detectInitialUiLanguage());
         updateUploadButtonState();
         attachEventListeners();
         await loadHealth();

@@ -4,6 +4,7 @@ Speech-to-text helpers powered by Faster Whisper.
 
 import logging
 
+from config import Config
 from runtime_check import require_python_310
 
 require_python_310()
@@ -52,7 +53,7 @@ class WhisperTranscriber:
         self.device = device
         logger.info("Whisper model loaded on %s", device)
 
-    def transcribe_file(self, file_path: str, language: str = "ru") -> str:
+    def transcribe_file(self, file_path: str, language: str = Config.DEFAULT_AUDIO_LANGUAGE) -> str:
         """
         Transcribe speech from an audio file.
 

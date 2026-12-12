@@ -159,7 +159,7 @@ def strip_timestamp_prefix(filename: str) -> str:
     return filename
 
 
-def get_transcriber(engine: str = 'vosk', language: str = 'ru'):
+def get_transcriber(engine: str = 'vosk', language: str = Config.DEFAULT_AUDIO_LANGUAGE):
     """
     Get a lazily initialized transcriber instance.
 

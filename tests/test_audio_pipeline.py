@@ -309,6 +309,7 @@ class CommandLineTest(unittest.TestCase):
         with (
             patch.object(sys, 'argv', [module + '.py', *args]),
             patch.dict(sys.modules, modules),
+            patch('config.Config.DEFAULT_AUDIO_LANGUAGE', 'en'),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -332,7 +333,7 @@ class CommandLineTest(unittest.TestCase):
             original = os.getcwd()
             try:
                 os.chdir(directory)
-                Path('vosk-model/ru').mkdir(parents=True)
+                Path('vosk-model/en').mkdir(parents=True)
                 with wave.open('sample.wav', 'wb') as recording:
                     recording.setparams((1, 2, 16000, 0, 'NONE', ''))
                     recording.writeframes(b'\x00\x00' * 160)
@@ -372,6 +373,9 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn('speech', output)
             self.assertEqual(fake_engine.WhisperModel.call_args.kwargs['device'], expected)
+            self.assertEqual(
+                fake_engine.WhisperModel.return_value.transcribe.call_args.kwargs['language'], 'en'
+            )
         code, _, error = self.run_cli(
             'transcribe_whisper', ['sample.wav'], {'torch': None, 'faster_whisper': None}
         )

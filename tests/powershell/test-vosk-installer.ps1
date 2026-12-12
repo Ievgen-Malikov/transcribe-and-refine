@@ -70,10 +70,15 @@ try {
     $answer = 'y'
     $download = 'ok'
     $nested = $true
-    & $installer en small
+    & $installer
     Assert-True ([IO.File]::ReadAllText($englishWeights) -eq 'vosk-model-small-en-us-0.15') 'English model mismatch'
     Assert-True ([IO.File]::ReadAllText((Join-Path $models 'ru/am/final.mdl')) -eq 'vosk-model-small-ru-0.22') 'Russian model mismatch'
-    Assert-True (@(Get-ChildItem -LiteralPath $models -Force).Count -eq 2) 'Installer files were left behind'
+    $ukrainianWeights = Join-Path $models 'uk/am/final.mdl'
+    & $installer uk
+    Assert-True ([IO.File]::ReadAllText($ukrainianWeights) -eq 'vosk-model-small-uk-v3-small') 'Small Ukrainian model mismatch'
+    & $installer uk full
+    Assert-True ([IO.File]::ReadAllText($ukrainianWeights) -eq 'vosk-model-uk-v3') 'Full Ukrainian model mismatch'
+    Assert-True (@(Get-ChildItem -LiteralPath $models -Force).Count -eq 3) 'Installer files were left behind'
     Expect-Failure { & $installer en typo }
 } finally {
     Pop-Location

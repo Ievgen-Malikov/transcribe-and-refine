@@ -31,6 +31,6 @@ For a change to the Windows Vosk installer, run `./tests/powershell/test-vosk-in
 
 ## Submit a change
 
-Describe the problem, the user-visible result and the checks you ran. Include a screenshot from a synthetic session for visual changes. Keep the two setup guides and [env.example](env.example) current when a dependency, environment variable or first-run step changes. Update the six translation files together when changing user-facing copy.
+Describe the problem, the user-visible result and the checks you ran. Include a screenshot from a synthetic session for visual changes. Keep the two setup guides and [env.example](env.example) current when a dependency, environment variable or first-run step changes. Update every catalog in [static/i18n/](static/i18n/) when changing user-facing copy. Preserve the placeholders used in each translated message.
 
 Use the project’s [MIT license](LICENSE). Keep API keys, `.env`, local models, uploads and generated transcripts out of commits and public issues.

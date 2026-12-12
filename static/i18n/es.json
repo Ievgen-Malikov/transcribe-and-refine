@@ -46,6 +46,7 @@
   "languages": {
     "en": "Inglés",
     "ru": "Ruso",
+    "uk": "Ucraniano",
     "es": "Español",
     "fr": "Francés",
     "de": "Alemán",
@@ -95,6 +96,7 @@
     "emptyDescription": "Aquí aparecerán la transcripción y el texto editado."
   },
   "errors": {
+    "language_load_failed": "No se pudo cargar el idioma seleccionado. Vuelve a seleccionarlo.",
     "generic": "Algo salió mal al procesar la solicitud.",
     "connection": "No se pudo conectar con el servidor. Asegúrate de que la app esté ejecutándose en http://localhost:5000.",
     "invalid_engine": "Motor no compatible: {engine}.",

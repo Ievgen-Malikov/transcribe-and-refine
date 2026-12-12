@@ -26,7 +26,7 @@ Playwright refuses to reuse an existing server.
 The flow tests open plain-text previews in a new tab and check the contents of TXT and Markdown downloads for both versions. They also cover legacy history, recovery from failed editing and an
 interrupted response, the busy state, error messages and history across page
 reloads. The interface tests exercise the keyboard, mobile file selection, long
-filenames, all six interface languages, and automated WCAG A/AA checks with axe.
+filenames, all interface languages, saved language preferences, and automated WCAG A/AA checks with axe.
 Run one test by name with `npm test -- -g "interrupted stream"` or watch a test
 in a visible browser with `npm test -- --headed`. GitHub Actions runs the same
 suite on Linux for pushes and pull requests.

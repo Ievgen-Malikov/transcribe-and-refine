@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from vosk import KaldiRecognizer, Model
 
 from audio_converter import convert_to_wav, split_audio
+from config import Config
 from runtime_check import require_python_310
 
 require_python_310()
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 class VoskTranscriber:
     """Transcribe speech with Vosk across multiple supported languages."""
 
-    def __init__(self, language: str = 'ru', model_path: str = None):
+    def __init__(self, language: str = Config.DEFAULT_AUDIO_LANGUAGE, model_path: str = None):
         """
         Initialize the Vosk transcriber.
 
@@ -108,7 +109,9 @@ def _is_recognizer_wav(path: str) -> bool:
         return False
 
 
-def transcribe_audio(file_path: str, language: str = 'ru', model_path: str = None) -> str:
+def transcribe_audio(
+    file_path: str, language: str = Config.DEFAULT_AUDIO_LANGUAGE, model_path: str = None
+) -> str:
     """
     Convenience helper for Vosk transcription.
 

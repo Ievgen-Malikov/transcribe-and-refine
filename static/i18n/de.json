@@ -46,6 +46,7 @@
   "languages": {
     "en": "Englisch",
     "ru": "Russisch",
+    "uk": "Ukrainisch",
     "es": "Spanisch",
     "fr": "Französisch",
     "de": "Deutsch",
@@ -95,6 +96,7 @@
     "emptyDescription": "Hier erscheinen das Transkript und die bearbeitete Fassung."
   },
   "errors": {
+    "language_load_failed": "Die ausgewählte Sprache konnte nicht geladen werden. Wähle sie erneut aus.",
     "generic": "Bei der Verarbeitung der Anfrage ist ein Fehler aufgetreten.",
     "connection": "Der Server konnte nicht erreicht werden. Stelle sicher, dass die App unter http://localhost:5000 läuft.",
     "invalid_engine": "Nicht unterstützte Engine: {engine}.",

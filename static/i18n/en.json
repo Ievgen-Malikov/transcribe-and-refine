@@ -46,6 +46,7 @@
   "languages": {
     "en": "English",
     "ru": "Russian",
+    "uk": "Ukrainian",
     "es": "Spanish",
     "fr": "French",
     "de": "German",
@@ -95,6 +96,7 @@
     "emptyDescription": "Your transcript and edited text will appear here."
   },
   "errors": {
+    "language_load_failed": "Couldn’t load the selected language. Choose it again to retry.",
     "generic": "Something went wrong while processing the request.",
     "connection": "Could not reach the server. Make sure the app is running on http://localhost:5000.",
     "invalid_engine": "Unsupported engine: {engine}.",

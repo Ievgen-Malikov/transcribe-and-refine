@@ -1,9 +1,9 @@
 # Vosk model download helper
 # Usage: .\download_vosk_model.ps1 [language] [small|full]
-# Example: .\download_vosk_model.ps1 ru full
+# Example: .\download_vosk_model.ps1 en small
 
 param(
-    [string]$Language = "ru",
+    [string]$Language = "en",
     [ValidateSet('small', 'full')]
     [string]$ModelSize = "small"
 )
@@ -15,17 +15,7 @@ Write-Host "=== Vosk Model Installation ===" -ForegroundColor Cyan
 Write-Host "Language: $Language" -ForegroundColor Cyan
 
 # Supported model catalog
-$Models = @{
-    "ru_small" = @{
-        Name = "vosk-model-small-ru-0.22"
-        Url = "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip"
-        Size = "45 MB"
-    }
-    "ru_full" = @{
-        Name = "vosk-model-ru-0.42"
-        Url = "https://alphacephei.com/vosk/models/vosk-model-ru-0.42.zip"
-        Size = "1.8 GB"
-    }
+$Models = [ordered]@{
     "en_small" = @{
         Name = "vosk-model-small-en-us-0.15"
         Url = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
@@ -34,6 +24,11 @@ $Models = @{
     "en_full" = @{
         Name = "vosk-model-en-us-0.22"
         Url = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip"
+        Size = "1.8 GB"
+    }
+    "de_full" = @{
+        Name = "vosk-model-de-0.21"
+        Url = "https://alphacephei.com/vosk/models/vosk-model-de-0.21.zip"
         Size = "1.8 GB"
     }
     "es_full" = @{
@@ -46,10 +41,25 @@ $Models = @{
         Url = "https://alphacephei.com/vosk/models/vosk-model-fr-0.22.zip"
         Size = "1.4 GB"
     }
-    "de_full" = @{
-        Name = "vosk-model-de-0.21"
-        Url = "https://alphacephei.com/vosk/models/vosk-model-de-0.21.zip"
+    "ru_small" = @{
+        Name = "vosk-model-small-ru-0.22"
+        Url = "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip"
+        Size = "45 MB"
+    }
+    "ru_full" = @{
+        Name = "vosk-model-ru-0.42"
+        Url = "https://alphacephei.com/vosk/models/vosk-model-ru-0.42.zip"
         Size = "1.8 GB"
+    }
+    "uk_small" = @{
+        Name = "vosk-model-small-uk-v3-small"
+        Url = "https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-small.zip"
+        Size = "133 MB"
+    }
+    "uk_full" = @{
+        Name = "vosk-model-uk-v3"
+        Url = "https://alphacephei.com/vosk/models/vosk-model-uk-v3.zip"
+        Size = "343 MB"
     }
     "zh_full" = @{
         Name = "vosk-model-cn-0.22"

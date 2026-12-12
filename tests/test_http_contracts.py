@@ -92,6 +92,20 @@ class HttpContractsTest(unittest.TestCase):
         self.assertEqual(response.json['error_code'], 'file_too_large')
         self.transcriber.assert_not_called()
 
+    def test_ukrainian_recordings_reach_each_selected_engine(self):
+        self.assertIn('uk', self.client.get('/health').json['supported_audio_languages'])
+        for engine in ('vosk', 'whisper'):
+            with self.subTest(engine=engine), patch.object(server, 'WHISPER_AVAILABLE', True):
+                response = self.upload([('dialog.wav', 'Добрий день'.encode())], engine=engine, language='uk')
+                self.assertEqual(response.status_code, 200)
+                result, done = events(response)
+                self.assertEqual(result['status'], 'success')
+                self.assertEqual(done, {'done': True})
+                self.transcriber.assert_called_with(engine=engine, language='uk')
+                self.assertEqual(
+                    self.transcriber.return_value.transcribe_file.call_args.kwargs['language'], 'uk'
+                )
+
     def test_mixed_batch_keeps_order_and_continues_after_each_failure(self):
         def recognize(path, language):
             contents = Path(path).read_text()

@@ -11,12 +11,14 @@ Install a model for the language spoken in your recording. The interface languag
 
 ## Windows helper
 
-From PowerShell in the project folder, this command downloads and extracts the small English model:
+From PowerShell in the project folder, run the helper to install the small English model.
 
 ```powershell
-.\download_vosk_model.ps1 en small
+.\download_vosk_model.ps1
 ```
 
-The script supports `small` and `full` for `en` and `ru`, and `full` for `es`, `fr`, `de` and `zh`. If PowerShell restricts local scripts, follow the manual steps above. When reinstalling, the helper requests confirmation before removing the existing language directory.
+For a Ukrainian recording, use `.\download_vosk_model.ps1 uk small` for the [133 MB small model](https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-small.zip) or `.\download_vosk_model.ps1 uk full` for the [343 MB full model](https://alphacephei.com/vosk/models/vosk-model-uk-v3.zip). Both install into `vosk-model/uk/`.
+
+The script supports `small` and `full` for `en`, `ru` and `uk`, and `full` for `de`, `es`, `fr` and `zh`. If PowerShell restricts local scripts, follow the manual steps above. When reinstalling, the helper requests confirmation before replacing the existing language directory.
 
 See [model directories](VOSK_MODELS_STRUCTURE.md) for folder examples and legacy layouts. Return to the [English](README.md) or [Russian](README.ru.md) quick start to configure the API key and launch the app.

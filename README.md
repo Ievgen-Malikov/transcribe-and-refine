@@ -1,6 +1,6 @@
 # Transcribe and Refine
 
-Transcribe a recording locally and edit the transcript with OpenAI. Open either version in your browser or download it as TXT or Markdown. The workspace runs in your browser. It supports English, Russian, Spanish, French, German and Chinese recordings.
+Transcribe a recording locally and edit the transcript with OpenAI. Open either version in your browser or download it as TXT or Markdown. The interface and speech recognition support English, Chinese, French, German, Russian, Spanish and Ukrainian.
 
 [Инструкция на русском](README.ru.md) · [Contributing](CONTRIBUTING.md) · [Guide for coding agents](AGENTS.md)
 
@@ -79,7 +79,11 @@ In PyCharm, open the repository folder and select the `venv` created in step 2 a
 | --- | --- |
 | `python app.py` | `.\venv\Scripts\python.exe app.py` |
 
-Open [the local workspace](http://127.0.0.1:5000). Choose a recording, select **English** under **Spoken language**, choose your installed engine (**Vosk** or **Whisper**) and click **Transcribe**. The language menu changes the interface independently. Leave the tab open while the batch runs. In **Results**, find **Original transcript** or **Edited text**. Choose **Open** to read that version in a new tab, **TXT** for plain text, or **MD** for Markdown.
+Open [the local workspace](http://127.0.0.1:5000). The interface opens in English on the first visit. Use the language menu in the top right to change it. The browser remembers your choice for this site.
+
+Choose a recording and set **Spoken language** to the language you hear. It defaults to English independently of the interface. For Ukrainian audio, choose **Ukrainian** and use multilingual Whisper or install a Ukrainian Vosk model in `vosk-model/uk/`. Select your installed engine and click **Transcribe**. Leave the tab open while the batch runs.
+
+In **Results**, find **Original transcript** or **Edited text**. Choose **Open** to read that version in a new tab, **TXT** for plain text, or **MD** for Markdown.
 
 To stop the server, press **Ctrl+C** in its terminal. After editing `.env`, restart the server with the same command and refresh the browser. On subsequent runs, you can start it directly with `venv/bin/python app.py` on macOS / Linux or `.\venv\Scripts\python.exe app.py` on Windows.
 

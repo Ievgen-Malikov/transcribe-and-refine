@@ -46,6 +46,7 @@
   "languages": {
     "en": "Anglais",
     "ru": "Russe",
+    "uk": "Ukrainien",
     "es": "Espagnol",
     "fr": "Français",
     "de": "Allemand",
@@ -95,6 +96,7 @@
     "emptyDescription": "La transcription et le texte révisé apparaîtront ici."
   },
   "errors": {
+    "language_load_failed": "Impossible de charger la langue choisie. Sélectionnez-la à nouveau.",
     "generic": "Une erreur s'est produite pendant le traitement de la requête.",
     "connection": "Impossible de joindre le serveur. Vérifiez que l'application s'exécute sur http://localhost:5000.",
     "invalid_engine": "Moteur non pris en charge : {engine}.",
