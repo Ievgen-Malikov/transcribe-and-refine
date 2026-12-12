@@ -1,266 +1,115 @@
 # Transcribe and Refine
 
-Transcribe and Refine is a web app for local audio transcription with optional transcript cleanup via OpenAI.
+Transcribe a recording locally and edit the transcript with OpenAI. Open either version in your browser or download it as TXT or Markdown. The interface and speech recognition support English, Chinese, French, German, Russian, Spanish and Ukrainian.
 
-It supports multiple audio languages, a browser UI, Vosk and Whisper as transcription engines, and progressive result streaming while files are being processed.
+[Инструкция на русском](README.ru.md) · [Contributing](CONTRIBUTING.md) · [Guide for coding agents](AGENTS.md)
 
-## Features
+![Transcription workspace with queued recordings, language and engine settings, and actions for both versions of a completed transcript.](docs/workspace.png)
 
-- Local speech-to-text with `Vosk`
-- Optional `Whisper` support when `faster-whisper` is installed
-- UI translations for English, Russian, Spanish, French, German, and Chinese
-- Separate interface language and audio language selection
-- Automatic audio conversion with `ffmpeg`
-- Long audio handling with chunking
-- Progressive result streaming in the browser
-- Downloadable raw transcript and refined text output
+## First run with an English recording
 
-## Important Note About Local vs Cloud Processing
+Download the repository with **Code → Download ZIP** on GitHub and extract it, or clone it with Git. Open a terminal in the extracted project folder containing `app.py`. Run the commands below from that folder.
 
-This app is **not fully local**.
+### 1. Install Python and FFmpeg
 
-- Audio transcription runs locally on your machine with `Vosk` or `Whisper`
-- Transcript cleanup is sent to the OpenAI API
+Use Python 3.10 or later. Python 3.12 is a suitable choice for the steps below. Install FFmpeg, which includes the `ffprobe` utility the app uses to inspect recordings.
 
-If `OPENAI_API_KEY` is not configured, the app starts, but processing remains limited because refinement is part of the current workflow.
+| Platform | Install FFmpeg |
+| --- | --- |
+| macOS with Homebrew | `brew install ffmpeg` |
+| Debian / Ubuntu | `sudo apt update`, then `sudo apt install ffmpeg` |
+| Windows | Download a Windows build linked from the [FFmpeg download page](https://ffmpeg.org/download.html). Extract it, add its `bin` folder to your user `Path`, and open a new terminal. |
 
-## Requirements
+Run `ffmpeg -version` and `ffprobe -version`. Both commands should print a version.
 
-- Python `3.10+`
-- `ffmpeg` available in `PATH`
-- OpenAI API key
-- Vosk model files for the audio languages you want to use
-- Optional: `faster-whisper` if you want the Whisper engine in the UI
+### 2. Set up the app
 
-## Quick Start
+**macOS / Linux**
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/EvgenijMalikov/transcribe-and-refine.git
-cd transcribe-and-refine
-```
-
-### 2. Create a virtual environment
-
-Windows:
-
-```bash
-py -3.10 -m venv venv
-venv\Scripts\activate
-```
-
-Linux/macOS:
-
-```bash
-python3.10 -m venv venv
+```sh
+python3 -m venv venv
 source venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 3. Install Python dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-To enable the Whisper engine in the web UI:
-
-```bash
-pip install faster-whisper
-```
-
-### 4. Install ffmpeg
-
-Windows:
-
-- Download it from [ffmpeg.org](https://ffmpeg.org/download.html)
-- Add the `bin` directory to `PATH`
-
-Ubuntu/Debian:
-
-```bash
-sudo apt update
-sudo apt install ffmpeg
-```
-
-macOS:
-
-```bash
-brew install ffmpeg
-```
-
-### 5. Install Vosk models
-
-Recommended on Windows:
+**Windows PowerShell**
 
 ```powershell
-.\download_vosk_model.ps1 en full
-.\download_vosk_model.ps1 ru full
-.\download_vosk_model.ps1 zh full
+py -3 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Supported script combinations:
+For Whisper, use `requirements-whisper.txt` in place of `requirements.txt` in the same command. It installs the application and the Whisper engine together.
 
-- `ru small`, `ru full`
-- `en small`, `en full`
-- `es full`
-- `fr full`
-- `de full`
-- `zh full`
+The Windows examples call the interpreter inside `venv` directly, so activation is optional. The app needs no JavaScript build step.
 
-Models are stored under:
+### 3. Install one speech model
 
-```text
-vosk-model/
-  en/
-  ru/
-  es/
-  fr/
-  de/
-  zh/
-```
+For a first English recording, use **Vosk** and the [small English model (about 40 MB)](https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip).
 
-More details:
+- **macOS / Linux** — extract the ZIP. Move the extracted `vosk-model-small-en-us-0.15` folder into the included `vosk-model/` directory and rename that folder to `en`.
+- **Windows PowerShell** — run `.\download_vosk_model.ps1 en small` from the project folder, or follow the same extraction steps.
 
-- [VOSK_MODELS_STRUCTURE.md](VOSK_MODELS_STRUCTURE.md)
-- [INSTALL_VOSK.md](INSTALL_VOSK.md)
+Check that `vosk-model/en/am/final.mdl` exists. The language folder should contain the model files directly. The app loads that model when you choose **English** as the spoken language. See the [Vosk installation guide](INSTALL_VOSK.md) for other languages or a larger model.
 
-### 6. Configure environment variables
+**Optional Whisper engine.** If you installed `requirements-whisper.txt`, skip the Vosk download. Whisper downloads its own multilingual `base` model on first use and reuses the local cache. If you add Whisper to a running installation, restart the server and refresh the browser to enable the selector.
 
-Copy the example file:
+### 4. Add your OpenAI API key
 
-Windows:
+For the first run, copy the template to a file named exactly `.env` beside `app.py`. If you have already created `.env`, edit the existing file.
 
-```powershell
-Copy-Item env.example .env
-```
+| macOS / Linux | Windows PowerShell |
+| --- | --- |
+| `cp env.example .env` | `Copy-Item env.example .env` |
 
-Linux/macOS:
+Open `.env` in a text editor and paste your own key immediately after `OPENAI_API_KEY=`. You can create a key on the [OpenAI API keys page](https://platform.openai.com/api-keys). The web workflow requires a key with API access and billing for the selected model.
 
-```bash
-cp env.example .env
-```
-
-Minimal `.env` example:
-
-```env
-OPENAI_API_KEY=your_openai_api_key_here
+```dotenv
+OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o
-DEFAULT_UI_LANGUAGE=en
-DEFAULT_AUDIO_LANGUAGE=en
-DEFAULT_ENGINE=vosk
-FLASK_HOST=127.0.0.1
-FLASK_PORT=5000
-FLASK_DEBUG=false
 ```
 
-The full template is available in [`env.example`](env.example).
+The default editing model is `gpt-4o`. To use another model available to your API project, change `OPENAI_MODEL`, for example to `gpt-6.1-terra`. The app sends recognized **text** to OpenAI for editing. The recording stays on the computer running the app. Keep your key, recordings and results out of Git and public issue reports.
 
-### 7. Run the app
+### 5. Start the app and transcribe
 
-```bash
-python app.py
-```
+In PyCharm, open the repository folder and select the `venv` created in step 2 as the project interpreter. Choose **Transcribe and Refine** in the run widget and click **Run ▶**. The app reads the same local `.env` used by the terminal command below. If the server is already running in a terminal, stop it with **Ctrl+C** before starting it in PyCharm.
 
-Open:
+| macOS / Linux (environment active) | Windows PowerShell |
+| --- | --- |
+| `python app.py` | `.\venv\Scripts\python.exe app.py` |
 
-- [http://127.0.0.1:5000](http://127.0.0.1:5000)
+Open [the local workspace](http://127.0.0.1:5000). The interface opens in English on the first visit. Use the language menu in the top right to change it. The browser remembers your choice for this site.
 
-## Usage
+Choose a recording and set **Spoken language** to the language you hear. It defaults to English independently of the interface. For Ukrainian audio, choose **Ukrainian** and use multilingual Whisper or install a Ukrainian Vosk model in `vosk-model/uk/`. Select your installed engine and click **Transcribe**. Leave the tab open while the batch runs.
 
-1. Open the web UI
-2. Choose the interface language
-3. Choose the transcription engine
-4. Choose the audio language
-5. Upload one or more audio files
-6. Wait for streamed results to appear
-7. Download:
-   - `*_transcript.txt`
-   - `*_refined.txt`
+In **Results**, find **Original transcript** or **Edited text**. Choose **Open** to read that version in a new tab, **TXT** for plain text, or **MD** for Markdown.
 
-## Supported Audio Formats
+To stop the server, press **Ctrl+C** in its terminal. After editing `.env`, restart the server with the same command and refresh the browser. On subsequent runs, you can start it directly with `venv/bin/python app.py` on macOS / Linux or `.\venv\Scripts\python.exe app.py` on Windows.
 
-- `mp3`
-- `wav`
-- `ogg`
-- `opus`
-- `oga`
-- `m4a`
+## Files and results
 
-## Output Files
+Markdown downloads include the recording title and preserve paragraph and speaker breaks. They are generated from the saved TXT when you click **MD**. These actions also work for results already in browser history while the corresponding TXT exists on the server.
 
-Each processed audio file generates two text files:
-
-- `*_transcript.txt`: raw speech-to-text output
-- `*_refined.txt`: cleaned version returned by OpenAI
-
-Generated files are saved into `results/`.
-
-## Project Structure
-
-```text
-transcribe-and-refine/
-├── app.py
-├── audio_converter.py
-├── config.py
-├── openai_refiner.py
-├── transcribe.py
-├── transcribe_whisper.py
-├── runtime_check.py
-├── requirements.txt
-├── env.example
-├── download_vosk_model.ps1
-├── templates/
-│   └── index.html
-├── static/
-│   ├── css/
-│   ├── js/
-│   └── i18n/
-├── uploads/
-├── results/
-└── vosk-model/
-```
+- Supported inputs include MP3, WAV, OGG, OPUS, OGA, M4A and MP4 with an audio track. The default limit is 100 MiB **per upload request**, including multipart overhead. Split large batches across requests.
+- Uploaded files are staged under `uploads/` for processing. Each original transcript is saved under `results/` before the OpenAI call. A completed edit produces a second file. Both outputs are UTF-8 text.
+- The browser stores a recent results list. Clearing that list leaves the text files on disk. A different browser profile can open the files directly from `results/`.
+- The server binds to `127.0.0.1` by default. Use it locally for personal recordings. The included Flask server has no accounts or per-user access controls.
+- Directory paths, upload size, port, default languages and model settings are documented in the [environment template](env.example).
 
 ## Troubleshooting
 
-### Vosk model not found
+| Symptom | What to check |
+| --- | --- |
+| Transcribe is disabled | Choose a supported file, check the request size and read the service status. After adding a key, restart the server, refresh the page and choose the file again. The status detects a configured key; the provider checks it on use. |
+| Vosk cannot load a model | Check the **spoken language** and confirm that `am/` and `conf/` sit directly inside `vosk-model/<language>/`. |
+| MP4 has no audio track | Choose or export a version that includes sound. Changing the filename extension cannot add audio. |
+| Editing failed after transcription | Download **Original transcript** from Results. Check the API key, billing, model access and network. To edit only the saved text later, run `python openai_refiner.py "path/to/transcript.txt"` in the environment. This makes a new API call. |
+| Connection interrupted | Check Results and the `results/` folder before resubmitting. Work already completed may still be available. |
+| Port 5000 is in use | Set `FLASK_PORT=5001` in `.env`, restart, and open the address printed in the terminal. |
 
-Make sure the model is installed under `vosk-model/<language>/`.
+## Development and license
 
-### OpenAI is not configured
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) for Python and browser checks. The code is distributed under the [MIT license](LICENSE).
 
-Create `.env` and add:
-
-```env
-OPENAI_API_KEY=your_key_here
-```
-
-### ffmpeg not found
-
-Install `ffmpeg` and verify it is available in `PATH`.
-
-### Whisper is unavailable in the UI
-
-Install the optional dependency:
-
-```bash
-pip install faster-whisper
-```
-
-### Processing is slow
-
-This is expected for longer files because the pipeline includes:
-
-- format conversion
-- local transcription
-- OpenAI refinement
-
-## Security Notes
-
-- Never commit `.env`
-- Treat API keys as secrets
-- Do not publish files from `uploads/`, `results/`, or local model folders
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+If you publish a project based on this one, a link to [Transcribe and Refine](https://github.com/Ievgen-Malikov/transcribe-and-refine) in your README or About page is appreciated.

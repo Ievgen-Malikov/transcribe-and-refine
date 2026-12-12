@@ -1,96 +1,36 @@
 # Contributing
 
-Thanks for contributing to Transcribe and Refine.
+See the [English](README.md) or [Russian](README.ru.md) instructions to run the application. For changes to the code, [AGENTS.md](AGENTS.md) maps the subsystems, data flow and expected error handling.
 
-This project is a Flask-based web app for local audio transcription with optional OpenAI-powered cleanup. Keep changes focused, easy to review, and aligned with the current lightweight workflow.
+## Set up for development
 
-## Before You Start
+Use Python 3.10 or later with an isolated virtual environment. Install FFmpeg and confirm that both `ffmpeg -version` and `ffprobe -version` succeed. From the repository root, with the environment activated, run:
 
-- Check existing issues and pull requests before starting work.
-- For non-trivial changes, describe the problem and proposed approach first.
-- Prefer small, focused pull requests over large mixed changes.
-
-## Local Setup
-
-1. Create and activate a Python 3.10+ virtual environment.
-2. Install dependencies:
-
-```bash
-pip install -r requirements.txt
+```sh
+python -m pip install -r requirements-test.txt
 ```
 
-3. Copy the environment template:
+The test requirements include the runtime dependencies. The tests work without a real API key or installed Vosk or Whisper weights. Use synthetic recordings, test doubles and temporary directories so the suite can run offline after setup.
 
-```bash
-cp env.example .env
+## Run the checks
+
+```sh
+python -m ruff check .
+python -m ruff format --check .
+python -m coverage run -m unittest discover -s tests
+python -m coverage report
 ```
 
-On Windows PowerShell:
+The report includes branches and missing lines defined by [.coveragerc](.coveragerc). To exercise a focused area while developing, use a discovery pattern such as `python -m unittest discover -s tests -p test_audio_pipeline.py`.
 
-```powershell
-Copy-Item env.example .env
-```
+Run the [Playwright browser tests](tests/browser/README.md) when changing the workspace or the Flask routes it uses. That guide covers Node.js, Chromium installation, test selectors and the isolated fixture server. The [Python workflow](.github/workflows/ci.yml) and [browser workflow](.github/workflows/browser.yml) contain the automated commands.
 
-4. Install `ffmpeg` and make sure it is available in `PATH`.
-5. Install Vosk models under `vosk-model/<language>/` for the languages you want to test.
-6. Optionally install `faster-whisper` if your change affects the Whisper engine:
+For a Whisper change, install `requirements-whisper.txt` into the test environment before running the suite. CI imports the engine explicitly and exercises its native audio decoder.
 
-```bash
-pip install faster-whisper
-```
+For a change to the Windows Vosk installer, run `./tests/powershell/test-vosk-installer.ps1` in PowerShell. It builds small test archives in a temporary folder and checks failed and interrupted replacements. The [installer workflow](.github/workflows/vosk-installer.yml) runs the same test on Windows.
 
-## Development Guidelines
+## Submit a change
 
-- Target Python `3.10+`.
-- Keep patches narrow and avoid unrelated refactors.
-- Reuse the existing project structure and naming style.
-- Update documentation when behavior, configuration, or setup steps change.
-- If you add or rename environment variables, update `env.example` and `README.md`.
-- If you change user-facing UI text, update the relevant translation files in `static/i18n/` when applicable.
+Describe the problem, the user-visible result and the checks you ran. Include a screenshot from a synthetic session for visual changes. Keep the two setup guides and [env.example](env.example) current when a dependency, environment variable or first-run step changes. Update every catalog in [static/i18n/](static/i18n/) when changing user-facing copy. Preserve the placeholders used in each translated message.
 
-## Do Not Commit
-
-- Secrets such as `.env` or API keys
-- Local model files under `vosk-model/`
-- Uploaded audio in `uploads/`
-- Generated outputs in `results/`
-- Machine-specific or temporary files
-
-## Validation Before Opening a PR
-
-Install dependencies and run the same checks used in CI:
-
-```bash
-python -m py_compile app.py config.py audio_converter.py transcribe.py transcribe_whisper.py openai_refiner.py runtime_check.py
-python -c "from app import app; print(app.url_map)"
-```
-
-Also verify the app starts locally when your change affects runtime behavior:
-
-```bash
-python app.py
-```
-
-If your change affects transcription, refinement, uploads, downloads, or UI behavior, include a short manual test note in the pull request.
-
-## Pull Request Expectations
-
-- Use a clear, descriptive title.
-- Explain why the change is needed.
-- Summarize the main behavior change.
-- List the checks you ran.
-- Add screenshots or short recordings for visible UI changes.
-- Link the related issue when one exists.
-
-## Review Notes
-
-Reviewers should be able to understand:
-
-- the user or developer problem being solved
-- the scope of the change
-- how the change was validated
-- any follow-up work that is intentionally out of scope
-
-## Questions
-
-If something is unclear, open an issue or start the discussion in the pull request before investing in a larger implementation.
+Use the project’s [MIT license](LICENSE). Keep API keys, `.env`, local models, uploads and generated transcripts out of commits and public issues.

@@ -1,0 +1,15 @@
+[run]
+branch = True
+source =
+    app
+    config
+    runtime_check
+    audio_converter
+    transcribe
+    transcribe_whisper
+    openai_refiner
+
+[report]
+show_missing = True
+precision = 1
+fail_under = 98

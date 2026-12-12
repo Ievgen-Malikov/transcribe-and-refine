@@ -1,31 +1,33 @@
-name: CI
+name: Python checks
 
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
+
+permissions:
+  contents: read
 
 jobs:
-  smoke-test:
+  test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
-
-      - name: Install dependencies
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -r requirements-test.txt
+      - name: Install and import the optional Whisper engine
+        if: matrix.python == '3.12'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Compile core modules
-        run: |
-          python -m py_compile app.py config.py audio_converter.py transcribe.py transcribe_whisper.py openai_refiner.py runtime_check.py
-
-      - name: Import Flask app
-        run: |
-          python -c "from app import app; print(app.url_map)"
+          python -m pip install -r requirements-whisper.txt
+          python -c "from faster_whisper import WhisperModel"
+      - run: python -m pip check
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - name: Install audio tools for upload tests
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: python -m coverage run -m unittest discover -s tests -v
+      - run: python -m coverage report

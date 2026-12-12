@@ -2,10 +2,17 @@
 Utilities for cleaning up transcripts with the OpenAI API.
 """
 
-import os
+import argparse
+import hashlib
 import logging
-from openai import OpenAI
+import os
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 from dotenv import load_dotenv
+from openai import OpenAI
+
 from runtime_check import require_python_310
 
 require_python_310()
@@ -30,11 +37,9 @@ class TextRefiner:
         if api_key is None:
             api_key = os.getenv('OPENAI_API_KEY')
             if not api_key:
-                raise ValueError(
-                    "OpenAI API key was not found. Create a .env file and set OPENAI_API_KEY."
-                )
+                raise ValueError("OpenAI API key was not found. Create a .env file and set OPENAI_API_KEY.")
 
-        self.client = OpenAI(api_key=api_key)
+        self.client = OpenAI(api_key=api_key, max_retries=0)
 
         if model is None:
             model = os.getenv('OPENAI_MODEL', 'gpt-4o')
@@ -44,7 +49,7 @@ class TextRefiner:
 
     def refine_text(self, text: str, custom_prompt: str = None) -> str:
         """
-        Clean up a transcript using the OpenAI Chat Completions API.
+        Clean up a transcript using the configured model.
 
         Args:
             text: Input transcript to refine
@@ -57,64 +62,36 @@ class TextRefiner:
             logger.warning("Received an empty transcript to refine")
             return ""
 
-        try:
-            logger.info("Sending transcript to OpenAI (length: %s characters)", len(text))
+        instructions = custom_prompt or self._create_default_prompt()
+        logger.info("Sending %s characters to %s for refinement", len(text), self.model)
 
-            system_prompt = custom_prompt or self._create_default_prompt()
-
-            request_params = {
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": text}
-                ]
-            }
-
-            model_limits = {
-                'o1-preview': 32768,
-                'o1-mini': 65536,
-                'o1': 100000,
-                'o3-mini': 100000,
-                'o3': 200000,
-
-                'gpt-5.2': 128000,
-                'gpt-5': 128000,
-                'gpt-4o': 16384,
-                'gpt-4o-mini': 16384,
-                'gpt-4-turbo': 4096,
-                'gpt-4': 8192,
-                'gpt-3.5-turbo': 4096,
-            }
-
-            max_tokens = 16384
-            for model_prefix, limit in model_limits.items():
-                if self.model.startswith(model_prefix):
-                    max_tokens = limit
-                    break
-
-            is_reasoning_model = any(self.model.startswith(prefix) for prefix in ['o1', 'o3'])
-
-            if is_reasoning_model:
-                request_params["max_completion_tokens"] = max_tokens
-            else:
-                request_params["temperature"] = 0.1
-                request_params["max_completion_tokens"] = max_tokens
-
-            logger.info(
-                "Using model %s with max_completion_tokens=%s",
-                self.model,
-                request_params['max_completion_tokens'],
+        if self.model.startswith('gpt-6'):
+            response = self.client.responses.create(
+                model=self.model,
+                instructions=instructions,
+                input=text,
+                store=False,
             )
+            if response.status != 'completed':
+                raise ValueError("The model did not finish editing the transcript.")
+            refined = response.output_text
+        else:
+            # Keep older models and custom Chat Completions endpoints usable.
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": text},
+                ],
+            )
+            choice = response.choices[0]
+            if choice.finish_reason != 'stop':
+                raise ValueError("The model did not finish editing the transcript.")
+            refined = choice.message.content
 
-            response = self.client.chat.completions.create(**request_params)
-            refined_text = response.choices[0].message.content.strip()
-
-            logger.info("Transcript refined successfully (length: %s characters)", len(refined_text))
-            return refined_text
-
-        except Exception as e:
-            logger.error("Failed to refine transcript with OpenAI: %s", e)
-            raise
+        if not refined or not refined.strip():
+            raise ValueError("The model returned no edited text.")
+        return refined.strip()
 
     def _create_default_prompt(self) -> str:
         """
@@ -168,30 +145,36 @@ def refine_transcribed_text(text: str, api_key: str = None, model: str = None) -
     return refiner.refine_text(text)
 
 
+def main(argv=None) -> int:
+    """Edit a transcript file and write a sibling file with its original stem."""
+    parser = argparse.ArgumentParser(description="Edit a transcript using OpenAI.")
+    parser.add_argument("transcript", type=Path, help="UTF-8 transcript file")
+    args = parser.parse_args(argv)
+    source = args.transcript
+    stem = source.stem.encode('utf-8')
+    suffix = '_refined.txt'
+    if len(stem) + len(suffix) > 255:
+        # Leave room for the suffix without merging inputs that share a long prefix.
+        suffix = '-' + hashlib.sha256(source.name.encode('utf-8')).hexdigest()[:12] + suffix
+        stem = stem[: 255 - len(suffix)]
+    output = source.with_name(stem.decode('utf-8', errors='ignore') + suffix)
+    try:
+        raw = source.read_text(encoding="utf-8")
+        if output.is_dir():
+            raise IsADirectoryError(f"Output path is a directory: {output.name}")
+        with TemporaryDirectory(dir=source.parent) as staging:
+            temporary = Path(staging, 'edited.txt')
+            with temporary.open('w', encoding='utf-8') as destination:
+                destination.write(refine_transcribed_text(raw))
+            temporary.replace(output)
+    except Exception as error:
+        print(f"Could not edit {source.name}: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Saved edited transcript to {output}")
+    return 0
+
+
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
-
-    import sys
-    if len(sys.argv) > 1:
-        input_file = sys.argv[1]
-        try:
-            with open(input_file, 'r', encoding='utf-8') as f:
-                text = f.read()
-
-            refined = refine_transcribed_text(text)
-
-            print("\n=== Refined Text ===")
-            print(refined)
-
-            output_file = input_file.replace('.txt', '_refined.txt')
-            with open(output_file, 'w', encoding='utf-8') as f:
-                f.write(refined)
-            print(f"\n=== Saved output to {output_file} ===")
-
-        except Exception as e:
-            print(f"Error: {e}")
-    else:
-        print("Usage: python openai_refiner.py <path_to_text_file>")
+    logging.basicConfig(level=logging.INFO)
+    raise SystemExit(main())
